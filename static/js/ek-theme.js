@@ -38,6 +38,22 @@
     wrapper.tabIndex = 0; wrapper.setAttribute('role', 'region'); wrapper.setAttribute('aria-label', 'Scrollable table');
     table.before(wrapper); wrapper.append(table);
   });
+  // Every section heading gets a dimmed "#" in front that copies the link to that section. PaperMod pages (Blog) already have one: reuse it.
+  document.querySelectorAll(':is(.prose, .post-content) :is(h2, h3, h4)[id]').forEach(heading => {
+    let link = heading.querySelector(':scope > a.anchor');
+    const title = [...heading.childNodes].filter(node => node !== link).map(node => node.textContent).join('').trim();
+    heading.prepend(link ||= document.createElement('a'));
+    link.className = 'ek-anchor'; link.href = `#${heading.id}`; link.textContent = '#';
+    link.hidden = false; link.removeAttribute('aria-hidden');
+    link.setAttribute('aria-label', `Copy link to section: ${title}`);
+    link.addEventListener('click', event => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !window.ekCopy) return;
+      event.preventDefault();
+      history.replaceState(history.state, '', link.hash);
+      heading.scrollIntoView();
+      window.ekCopy(link.href, { done: 'Link copied' });
+    });
+  });
   document.querySelectorAll('.prose pre').forEach(pre => {
     const code = pre.querySelector('code');
     if (!code) return;

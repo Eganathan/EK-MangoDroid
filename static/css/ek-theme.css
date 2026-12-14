@@ -301,6 +301,17 @@ kbd {
   margin:40px 0 18px;
   scroll-margin-top:24px
 }
+:is(h2, h3, h4) > a.ek-anchor {
+  margin-right:.3em;
+  color:var(--muted);
+  font-weight:400;
+  text-decoration:none;
+  box-shadow:none;
+  opacity:.45;
+  user-select:none
+}
+:is(h2, h3, h4) > a.ek-anchor:hover, :is(h2, h3, h4) > a.ek-anchor:focus-visible { color:var(--accent); opacity:1 }
+@media print { :is(h2, h3, h4) > a.ek-anchor { display:none } }
 .prose h3 {
   font-size:18px;
   margin:28px 0 12px
