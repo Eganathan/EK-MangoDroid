@@ -1,6 +1,6 @@
 ---
 date: '2026-12-06T21:00:00+05:30'
-lastmod: '2026-12-06T22:10:00+05:30'
+lastmod: '2026-12-14T12:00:00+05:30'
 draft: false
 title: 'Keel: My Command Center, With the Rules Enforced'
 categories: ["software-development", "AI"]
@@ -103,6 +103,8 @@ The thing I missed most from my own hand-built setup was that I could add a scri
 An agent can write one. An agent cannot approve one. Approval is a hash of the exact files, stored per machine, and the moment either file changes the action switches itself off until a person approves it again. That one rule is what makes it reasonable to let an agent add to your toolbox.
 
 Approved actions show up as real Claude Code slash commands. An action can also *listen*: before a move, it can warn or block. My example is a stacking guard that stops me starting more work while two items of the same project are still waiting in testing. It fails open if it crashes, and cannot be bypassed by a different way of moving the item, because every move goes through one place.
+
+> **Update, 14 December 2026.** Keel 0.1.0a7 changes this. An action the agent writes is ready at once, because opening another terminal to approve it only got in the way; one added or edited by hand still waits for me. The same release lets me run any action myself with no agent, see a local server it started and stop it, and switch off any action or skill. What I switch off, the agent cannot switch back on. It is a switch, not a lock: a program that can edit files can get around it.
 
 ---
 
