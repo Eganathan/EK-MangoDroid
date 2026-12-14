@@ -1,0 +1,23 @@
+{{- /* Generated from EK-Design site-theme/ek-render-blockquote.html. Do not edit the copy.
+   "> [!NOTE]" and friends become callouts; an ordinary quote stays a quote. "> [!TIP]- Title" starts folded, "+" starts open. */ -}}
+{{- if eq .Type "alert" -}}
+  {{- $type := lower .AlertType -}}
+  {{- $names := dict "note" "Note" "tip" "Tip" "important" "Important" "warning" "Warning" "caution" "Caution" -}}
+  {{- if not (isset $names $type) }}{{ warnf "unknown callout type %q (%s): use note, tip, important, warning or caution" $type .Position }}{{ $type = "note" }}{{ end -}}
+  {{- $title := .AlertTitle | default (index $names $type) -}}
+  {{- if .AlertSign -}}
+<details class="ek-callout ek-callout-{{ $type }}"{{ if eq .AlertSign "+" }} open{{ end }}>
+<summary class="ek-callout-title">{{ $title }}</summary>
+{{ .Text }}
+</details>
+  {{- else -}}
+<div class="ek-callout ek-callout-{{ $type }}" role="note">
+<p class="ek-callout-title">{{ $title }}</p>
+{{ .Text }}
+</div>
+  {{- end -}}
+{{- else -}}
+<blockquote{{ range $k, $v := .Attributes }} {{ $k | safeHTMLAttr }}="{{ $v }}"{{ end }}>
+{{ .Text }}
+</blockquote>
+{{- end -}}

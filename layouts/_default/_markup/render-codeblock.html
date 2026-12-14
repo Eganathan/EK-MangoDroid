@@ -1,0 +1,9 @@
+{{- /* Generated from EK-Design site-theme/ek-render-codeblock.html. Do not edit the copy.
+   A code block with a bar that names it: the file name from {title="..."}, otherwise the language. The script adds Copy. */ -}}
+{{- $lang := lower .Type -}}
+{{- $name := .Attributes.title | default (cond (in (slice "" "text" "plaintext") $lang) "" $lang) -}}
+{{- $code := transform.HighlightCodeBlock . -}}
+<figure class="ek-code">
+<figcaption class="ek-code-bar"><span class="ek-code-name">{{ $name }}</span></figcaption>
+{{ $code.Wrapped }}
+</figure>

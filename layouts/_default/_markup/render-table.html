@@ -1,0 +1,18 @@
+{{- /* Generated from EK-Design site-theme/ek-render-table.html. Do not edit the copy.
+   A Markdown table in its own box, so a wide one scrolls instead of widening the page, with or without scripts. */ -}}
+{{- /* The column count lets the styles keep columns readable: a table with many of them scrolls on a phone instead of crushing its words. */ -}}
+{{- $columns := 0 -}}{{- range .THead }}{{ $columns = len . }}{{ end -}}
+<div class="ek-table">
+<table style="--ek-columns:{{ $columns }}"{{ range $k, $v := .Attributes }} {{ $k | safeHTMLAttr }}="{{ $v }}"{{ end }}>
+<thead>
+{{- range .THead }}
+<tr>{{ range . }}<th{{ with .Alignment }} style="text-align:{{ . | safeCSS }}"{{ end }}>{{ .Text }}</th>{{ end }}</tr>
+{{- end }}
+</thead>
+<tbody>
+{{- range .TBody }}
+<tr>{{ range . }}<td{{ with .Alignment }} style="text-align:{{ . | safeCSS }}"{{ end }}>{{ .Text }}</td>{{ end }}</tr>
+{{- end }}
+</tbody>
+</table>
+</div>

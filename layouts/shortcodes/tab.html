@@ -1,0 +1,8 @@
+{{- /* Generated from EK-Design site-theme/ek-tab.html. Do not edit the copy. */ -}}
+{{- $name := .Get 0 -}}
+{{- if not $name }}{{ errorf "tab shortcode: give the tab a name, {{< tab \"macOS\" >}} (%s)" .Position }}{{ end -}}
+{{- if not (and .Parent (eq .Parent.Name "tabs")) }}{{ errorf "tab shortcode: put it inside {{< tabs >}} (%s)" .Position }}{{ end -}}
+<section class="ek-tab" data-name="{{ $name }}">
+<p class="ek-tab-name">{{ $name }}</p>
+{{ .Inner | .Page.RenderString (dict "display" "block") }}
+</section>

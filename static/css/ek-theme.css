@@ -718,6 +718,60 @@ h1,h2,h3,.brand { font-family:var(--ek-font-display); }
   .ek-menu-list { top:auto;margin-top:6px;left:0;right:0;min-width:0;max-height:70vh;overflow:auto; }
   .ek-menu-item { padding:13px 12px;font-size:15px; }
 }
+/* Callouts, code blocks, tables and tabs: the pieces articles are written with. Edited here and only here; the sites receive it inside ek-theme.css.
+   Selectors that must beat a site's own article styles repeat their class, so they win without !important. */
+/* ---- Callouts ---- */
+.ek-callout { --ek-tone:var(--ek-accent);margin:20px 0;padding:12px 16px;border:1px solid color-mix(in srgb,var(--ek-tone) 32%,transparent);border-left:4px solid var(--ek-tone);border-radius:var(--ek-radius-s);background:color-mix(in srgb,var(--ek-tone) 7%,var(--ek-panel));color:var(--ek-text); }
+.ek-callout-tip { --ek-tone:var(--ek-ok); }
+.ek-callout-important { --ek-tone:var(--ek-purple); }
+.ek-callout-warning { --ek-tone:var(--ek-warn); }
+.ek-callout-caution { --ek-tone:var(--ek-danger); }
+.ek-callout > .ek-callout-title { display:flex;align-items:center;gap:8px;margin:0 0 4px;color:var(--ek-tone);font-size:13px;line-height:1.5;font-weight:700; }
+.ek-callout > .ek-callout-title::before { content:"i";display:inline-flex;flex:none;align-items:center;justify-content:center;width:17px;height:17px;border:1.5px solid currentColor;border-radius:50%;font:700 11px/1 var(--ek-font-body); }
+.ek-callout-tip > .ek-callout-title::before { content:"✓"; }
+.ek-callout-important > .ek-callout-title::before,.ek-callout-warning > .ek-callout-title::before { content:"!"; }
+.ek-callout-caution > .ek-callout-title::before { content:"×";font-size:14px; }
+.ek-callout.ek-callout > :not(.ek-callout-title) { margin-top:0;margin-bottom:8px;line-height:1.7; }
+.ek-callout.ek-callout > :last-child { margin-bottom:0; }
+.ek-callout > summary.ek-callout-title { margin:0;cursor:pointer;list-style:none;min-height:24px; }
+.ek-callout > summary::-webkit-details-marker { display:none; }
+.ek-callout > summary.ek-callout-title::after { content:"";width:6px;height:6px;margin-left:auto;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg); }
+.ek-callout[open] > summary.ek-callout-title { margin-bottom:6px; }
+.ek-callout[open] > summary.ek-callout-title::after { transform:rotate(45deg); }
+/* ---- Code blocks: a bar with the name and Copy, then the code. ---- */
+.ek-code { margin:20px 0;border:1px solid var(--ek-border);border-radius:var(--ek-radius-s);background:var(--ek-code);overflow:hidden; }
+.ek-code.ek-code > .ek-code-bar { margin:0;display:flex;align-items:center;gap:10px;min-height:36px;padding:4px 8px 4px 16px;border-bottom:1px solid color-mix(in srgb,var(--ek-code-text) 14%,transparent);color:color-mix(in srgb,var(--ek-code-text) 72%,var(--ek-code));font:600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.ek-code-name { min-width:0;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.ek-code-bar .copy-code { position:static;flex:none;min-height:26px;cursor:pointer; }
+.ek-code.ek-code .highlight { margin:0; }
+.ek-code.ek-code pre { margin:0;padding:14px 16px;border:0;border-radius:0;background:var(--ek-code) !important;color:var(--ek-code-text);overflow:auto;tab-size:2; }
+.ek-code.ek-code pre code { margin:0;padding:0;background:none;color:inherit;font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;word-break:normal;overflow-wrap:normal; }
+.ek-code.ek-code .cl { padding:0; }
+/* ---- Tables ---- The box scrolls; the shading at an edge says there is more that way. */
+.ek-table { max-width:100%;margin:20px 0;overflow-x:auto;border:1px solid var(--ek-border);border-radius:var(--ek-radius-s);background:linear-gradient(90deg,var(--ek-panel) 30%,transparent) left/36px 100% no-repeat local,linear-gradient(270deg,var(--ek-panel) 30%,transparent) right/36px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.28),transparent) left/14px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.28),transparent) right/14px 100% no-repeat scroll,var(--ek-panel); }
+.ek-table:focus-visible { outline:2px solid var(--ek-accent);outline-offset:2px; }
+.ek-table.ek-table > table { display:table;width:100%;min-width:calc(var(--ek-columns, 0) * 7em);margin:0;border:0;border-collapse:collapse;background:none;font-size:13px;line-height:1.55; }
+.ek-table.ek-table th,.ek-table.ek-table td { overflow-wrap:normal;word-break:normal;padding:10px 12px;border:0;border-bottom:1px solid var(--ek-border);text-align:left;vertical-align:top;color:var(--ek-text); }
+.ek-table.ek-table th { background:var(--ek-soft);font-weight:700; }
+.ek-table.ek-table tbody tr:last-child td { border-bottom:0; }
+.ek-table.ek-table tbody tr:hover td { background:color-mix(in srgb,var(--ek-accent) 7%,transparent); }
+/* ---- Tabs ---- */
+.ek-tabs { margin:20px 0; }
+.ek-tab-name { margin:14px 0 0;color:var(--ek-muted);font-size:12px;font-weight:700; }
+.ek-tablist { display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--ek-border); }
+.ek-tablist > button { min-height:34px;margin-bottom:-1px;padding:6px 14px;border:0;border-bottom:2px solid transparent;background:none;color:var(--ek-muted);font:600 13px/1.4 var(--ek-font-body);cursor:pointer; }
+.ek-tablist > button:hover { color:var(--ek-text); }
+.ek-tablist > button[aria-selected=true] { border-bottom-color:var(--ek-accent);color:var(--ek-text); }
+.ek-tablist > button:focus-visible { outline:2px solid var(--ek-accent);outline-offset:-2px; }
+.ek-tabs[data-ready] .ek-tab-name { display:none; }
+.ek-tab > .ek-code,.ek-tab > .ek-table { margin:12px 0 0; }
+@media print {
+  .ek-tabs .ek-tab[hidden] { display:block; }
+  .ek-tabs[data-ready] .ek-tab-name { display:block; }
+  .ek-tablist { display:none; }
+  .ek-code.ek-code pre { background:#f5f5f5 !important;color:#111; }
+  .ek-code.ek-code pre code,.ek-code.ek-code pre span { color:#111 !important;white-space:pre-wrap; }
+}
 /* 404 page and its game (shared/hugo/404.html, ek-404.js) */
 .ek-404 { display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:48px;align-items:center;padding:56px 0 72px; }
 .ek-404 h1 { margin:6px 0 0;font-size:var(--ek-fs-hero,clamp(2.4rem,5vw,3.45rem));font-weight:800;letter-spacing:-.04em;line-height:1.05; }
