@@ -41,9 +41,7 @@ It's only on Mac for now, so this is where it's heading, not where it is. But th
 
 ## Who they chose to show
 
-One more thing stayed with me. OpenAI didn't only show its own team using Skydive. The video includes a showcase by Danny Kurtzman and Steve Way, co-founders of The Good Bad Things, whose work, the announcement says, is about disability storytelling. They show how they use it for hands-free video editing in Premiere, by voice, fast enough to keep up.
-
-Whether that's marketing or a genuine use case, I don't think it matters much to the person watching. A product showcase made by the people who would actually use it touched me, and I think it touches others the same way. It changes how the general population sees AI and the frontier labs: not as something that takes, but as something that can give someone a way into the tools everyone else takes for granted.
+One more thing touched me. The video includes a showcase by Danny Kurtzman and Steve Way, co-founders of The Good Bad Things, editing video hands-free in Premiere. Marketing or a genuine use case, a showcase made by the people who'd actually use it stays with you. But what changed my view is the direction the whole industry is taking, more than any single demo.
 
 ## Where each lab stands
 
@@ -61,5 +59,3 @@ Perplexity | 3 | 6 | data and accuracy
 I'm a hardcore Claude Code user, and it gives me the best productivity of anything I've tried. I've tried ChatGPT too, and I'm trying Gemini for a few other things. Sitting in the business corner isn't a criticism of Claude. It's why Claude Code suits my work. What Skydive showed me is that the other corner, the one aimed at ordinary people and their bottlenecks, had far more room than I'd noticed.
 
 That's what I'd like to see from the labs. Not another Google, not a copy of every business. Find the bottlenecks ordinary people hit, in software, in medicine, in many other places, and solve those. Skydive does that for one of them, the interface, and helps the businesses behind the software too. That's empowering software instead of squashing it, and I hope every lab goes that way.
-
-I wrote this on hearing the news and watching the launch, before I've tried it myself. I'll write again when I have.
