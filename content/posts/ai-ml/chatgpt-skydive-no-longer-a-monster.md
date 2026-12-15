@@ -41,7 +41,9 @@ It's only on Mac for now, so this is where it's heading, not where it is. But th
 
 ## Who they chose to show
 
-One more thing stayed with me. In the video they chose to show a person with a disability using it, editing video hands-free in Premiere, by voice, fast enough to keep up. Whether that's marketing or a genuine use case, I don't think it matters much to the person watching. It touches you either way. It changes how the general population sees AI and the frontier labs: not as something that takes, but as something that can give someone a way into the tools everyone else takes for granted.
+One more thing stayed with me. OpenAI didn't only show its own team using Skydive. The video includes a showcase by Danny Kurtzman and Steve Way, co-founders of The Good Bad Things, whose work, the announcement says, is about disability storytelling. They show how they use it for hands-free video editing in Premiere, by voice, fast enough to keep up.
+
+Whether that's marketing or a genuine use case, I don't think it matters much to the person watching. A product showcase made by the people who would actually use it touched me, and I think it touches others the same way. It changes how the general population sees AI and the frontier labs: not as something that takes, but as something that can give someone a way into the tools everyone else takes for granted.
 
 ## Where each lab stands
 
