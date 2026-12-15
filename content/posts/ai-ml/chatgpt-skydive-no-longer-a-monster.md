@@ -35,9 +35,13 @@ That monster feeling is real, and it isn't only about jobs. When the news is alw
 
 We may not notice the change at first, because it won't be loud. I'm not sure I'd use it much myself, or at all. I'm comfortable with my keyboard and shortcuts, and talking to a computer would probably slow me down. But I can see where it would be extremely useful: in a meeting, or brainstorming out loud and sketching wireframes as the conversation moves, where the screen keeps up with the thought.
 
-And think of everyone who isn't comfortable with keys. They don't need to know where a setting lives, or learn a tool first, or pay someone who has. The video shows hands-free video editing in Premiere, by voice, fast enough to keep up. A voice interface that takes ten seconds a step is a demo. One that keeps up is something a person can work with.
+And think of everyone who isn't comfortable with keys. They don't need to know where a setting lives, or learn a tool first, or pay someone who has. A voice interface that takes ten seconds a step is a demo. One that keeps up is something a person can work with.
 
 It's only on Mac for now, so this is where it's heading, not where it is. But the direction is what moves me. I think it will change how engineers feel about AI more than any benchmark has.
+
+## Who they chose to show
+
+One more thing stayed with me. In the video they chose to show a person with a disability using it, editing video hands-free in Premiere, by voice, fast enough to keep up. Whether that's marketing or a genuine use case, I don't think it matters much to the person watching. It touches you either way. It changes how the general population sees AI and the frontier labs: not as something that takes, but as something that can give someone a way into the tools everyone else takes for granted.
 
 ## Where each lab stands
 
