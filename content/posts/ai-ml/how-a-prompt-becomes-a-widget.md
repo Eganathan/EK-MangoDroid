@@ -242,6 +242,39 @@ The app fills in `month_total` each time it draws the widget. There's no script 
 
 And if you want AI later, it becomes one more way to fill in the same JSON. The user describes the widget, the model produces the tree, and the editor opens with it ready to adjust.
 
+### I tried it in a real app
+
+I built this part in [Dhanika](https://github.com/Eganathan/Dhanika-CMP), my small money app for Android, iOS and desktop. In Settings you pick what you want to see, such as what's left this month, your net worth or one of your accounts. You drag it into place, save, and add the widget to your Home Screen.
+
+![Left: the widget editor, with Net worth being dragged above Safety net. Right: the finished widget on the Home Screen.](/img/posts/dhanika-widget-editor.webp)
+
+The amounts in the picture are made up. Each component is written once in shared Kotlin:
+
+```kotlin {title="A component, slightly simplified"}
+component("net_worth", source = { netWorth }, group = "Numbers", height = 64) {
+    text("Net worth", TextStyle.Label)
+    text(it, TextStyle.Title)
+}
+```
+
+The editor reads the group and the height, so it knows where to list the component and when the widget is full. What gets saved is even smaller than the JSON above, only names and settings:
+
+```json {title="The saved widget"}
+{
+  "components": [
+    { "name": "net_worth" },
+    { "name": "account", "settings": { "id": "2" } }
+  ],
+  "version": 1
+}
+```
+
+There's no AI in it yet, and no script. The widget works on Android, and the iOS one isn't finished. If you want to read the code, start with these:
+
+- [`widgetkit`](https://github.com/Eganathan/Dhanika-CMP/tree/master/widgetkit) has the nodes, the saved layout and the Glance renderer.
+- [`widgetkit-editor`](https://github.com/Eganathan/Dhanika-CMP/tree/master/widgetkit-editor) is the drag-and-drop screen.
+- [`DhanikaWidgets.kt`](https://github.com/Eganathan/Dhanika-CMP/blob/master/shared/src/commonMain/kotlin/dev/eknath/dhanika/widget/DhanikaWidgets.kt) is where the app lists its components.
+
 ## Where Claude's widgets match
 
 Seen this way, some details in Anthropic's help pages start to make sense:
@@ -276,4 +309,4 @@ Start without AI, and even without JavaScript:
 4. Add the script engine if widgets need logic of their own.
 5. Only then let a model write them. Give it your list of types and two or three good examples.
 
-By step 3 you'll have understood most of it, and you'll have something worth shipping. The model gets the attention, but the part that makes it possible is that small list of node types and a `when` that knows how to draw them. That's the bit I want to build next.
+By step 3 you'll have understood most of it, and you'll have something worth shipping. The model gets the attention, but the part that makes it possible is that small list of node types and a `when` that knows how to draw them. That's the bit I've started building in Dhanika.
