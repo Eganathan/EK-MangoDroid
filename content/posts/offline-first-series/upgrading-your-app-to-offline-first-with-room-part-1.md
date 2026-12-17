@@ -1,151 +1,118 @@
 ---
-date: '2025-02-09T09:23:57+05:30' 
+date: '2025-02-09T09:23:57+05:30'
+lastmod: '2026-12-15T12:40:53+05:30'
 draft: false
 title: 'Upgrading Your App to Offline First With Room (#OF01)'
+description: "What offline-first means, the choices you make before writing code (what the user can change offline, how data reaches the device, which local store), and the map of the whole series."
 tags: ["Room","Android","Offline-First-App"]
 aliases: ["/posts/upgrading-your-app-to-offline-first-with-room-part-1/"]
 categories: ["Android","KMP"]
----
-## Why Should You Care?
-
-Making your app **offline-first** is essential if you want to provide the **best user experience**. It makes your app significantly **faster** by reducing the number of network calls, which in turn also **reduces server costs**.  
-
+ShowToc: true
 ---
 
-## What does Offline-First mean?
+An app that asks the server for the same data every time a screen opens is slow, and it is useless on a bad connection. Making it **offline-first** fixes both, and it also means fewer requests for your server to answer.
 
-The core idea is to **persist/store remote-fetched data on the device**. This allows users to access the data **instantly**, skipping unnecessary network requests—until the data expires or is invalidated.  
+This is the first part of a series that builds a complete data layer for an Android app, from the local database to the state a screen draws. This part has no code. It makes the choices that the later parts depend on. After reading it, you can say what offline-first means for your app, what your users may change without a connection, how data will reach the device, and where it will be stored.
 
-If your app has this feature then your app is offline-first if it does not then lets make it one.
+**Use it** when your app shows server data and you want it to open fast and work without a connection. **Skip it** if your app has no server, or if all of its data is private to the device.
 
----
+## Before You Begin
 
-While offline-first apps come with some complexities, the benefits far outweigh the challenges. but before we start a small disclaimer.  
+- You build Android apps in Kotlin.
+- Your app, or the one you plan to build, fetches data from an API.
 
 ## A Quick Disclaimer
 
-There are **multiple ways** to approach offline-first implementation. What I discuss here is **my approach**, tailored to my requirements. There might be **better methods** for different scenarios so take these as **suggestions and not rules**.
+There are many ways to do offline-first. What I describe is **my approach**, and it fits my requirements. Another approach can be better for yours, so take these as suggestions, not rules. If you have feedback or a better way, I would like to hear it. I update these articles as I learn more.
 
-If you have suggestions, feedback, or alternative approaches, I’d love to discuss them! Let’s learn and refine this together. As I explore further, I will **actively update** these articles with new insights/approaches/strategies.  
+## What offline-first means
 
-Now, let’s get started. 🚀
+The core idea is to **store the data fetched from the server on the device**, and to let the screens read from there. The user sees the data at once, and the app skips network requests until the data expires or something makes it stale.
 
----
+The Android guidance on [offline-first apps](https://developer.android.com/topic/architecture/data-layer/offline-first) puts it the same way: the local data source is "the canonical source of truth" for the app. The screens read local data. The network is how the local data gets updated.
 
-## Offline Strategies: Partial vs. Full Offline Mode
+If your app already keeps a copy of what it fetches, and reads from it, it is offline-first. If it does not, this series shows how to make it so.
 
-There are **two main strategies** for implementing offline-first functionality:  
+## Decision 1: What can the user change without a connection?
 
-1. **Fully Offline Mode**  
-2. **Partial Offline Mode**  
+This is the choice with the most consequences, because it decides how hard everything else is. There are three common answers.
 
-The **main difference** between them is whether the user can modify their data offline.  
+| Mode | The user can | The risk | Best for |
+|---|---|---|---|
+| **Fully offline** | Create, read, update and delete without a connection, and sync later | A user forgets to sync on one device, opens another, and thinks the data is lost. Conflicts between devices are hard | Apps with one user on one device, where the loss of data after a lost device is a trade-off you accept |
+| **Partial offline** | Read offline. Change data only online | Offline, the user can look but not edit | Most apps, simple or complex, with one or many users and devices |
+| **Hybrid** | Read offline. Change some data offline (a profile, personal notes) and the rest only online | Every kind of data needs its own rule | Apps that allow only one device per login, where only that user is affected by a mistake |
 
-### 1️⃣ Fully Offline Mode (CRUD Operations Offline)
+I use **partial offline** and suggest it for most apps. Data is always complete and consistent on the server, so several devices cannot disagree. There is almost no chance of losing data, and the code is much simpler. The series builds this mode.
 
-In this approach, users can:  
-✅ Create, Read, Update, and Delete (CRUD) **without an internet connection**.  
-✅ Sync data to the cloud **when online**.  
+The Android page describes the writes side with its own names: online-only writes, queued writes and lazy writes. Partial offline is the online-only one. The fully offline and hybrid modes need the other two, which are a larger topic that comes near the end of this series.
 
-🔴 **Major Challenge**:  
+## Decision 2: How does data get from the server to the device?
 
-- If a user **forgets to sync** data from one device (e.g., a tablet) and later accesses their account from another device (e.g., a phone), they might think the data is lost.  
-- This can **frustrate users**, leading to complaints or abandoning our app.
+| Strategy | What it means | The cost |
+|---|---|---|
+| **On demand** (pull-based) | Fetch data when the user needs it. It is invalid once it expires or is deleted | Light, and fetches only what is relevant |
+| **Clone** (push-based) | The local database mirrors the server. The server sends a flag when something changed, and the app updates | Heavy: it may download data nobody opens |
+| **Hybrid** | On demand, plus loading a few things the user will need next | A little more to design |
 
-🔵 **Idea Use case**:
+The Android page calls these pull-based, push-based and hybrid synchronization. I use **on demand**, with a small hybrid part: some data the user will need on the next screen is loaded early. After that everything is on demand, driven by the user. Data that a push message marks as stale is easy to add to this design, and the series shows how.
 
-Best option for apps that does not support multi user and has single device login, but ⚠️ The data loss % is still significantly high if user forgets to connect online after the initial login and loses his device etc, but thats a tradeoff you have to live with.
+## Decision 3: Which local store?
 
-While this approach offers **true offline functionality**, it introduces **complex synchronization issues**, making it harder to maintain **data consistency across devices**.  
+I use Google's **Room**, a layer over SQLite. These are my reasons:
 
-### 2️⃣ Partial Offline Mode (Read-Only When Offline)
+- It checks your SQL queries at compile time, so many mistakes never reach a device.
+- It works with Kotlin data classes, coroutines and `Flow`.
+- It has less boilerplate than raw SQLite, and has built-in support for migrations and for paging.
+- It is not only for Android: since version 2.7 it is a Kotlin Multiplatform library. Its release notes list Android, iOS, desktop JVM and native Mac and Linux.
 
-In this approach, users can:  
-✅ **View/Read data** offline.  
-❌ **Modify data (Create, Update, Delete) only when online**.  
+Other local stores exist and can work. The repository layer in a later part does not depend on Room, so what you learn there carries over.
 
-🔹 **Why We Chose This Approach**:  
+## What we are building
 
-- **Multi-device users won’t face sync issues** since data is always available in cloud.
-- **Less complexity & better error handling & almost no possibility of data loss**.  
-- **Data remains clean and consistent** with the server.
+A data layer is a set of layers, each with one job. This is the picture the series fills in, from the bottom up:
 
-🔵 **Idea Use case**:
+{{< tool name="diagram" title="The layers of the data layer" direction="lr" >}}
+Screen -> State handler: draws one state
+State handler -> Repository: asks for data
+Repository -> Room database: reads and stores
+Repository -> Remote service: fetches and sends
+{{< /tool >}}
 
-Best option for most use-cases simple or complex or extremely complex data set apps, with or without **multi-user** or **multiple-device-logins** and what not.
+The screen draws a state. A state handler turns what the repository knows into that state. The repository owns the data and decides where an answer comes from. Room keeps the copy, and the remote service is where the data comes from. The parts of the series follow it in the same order.
 
-This is most preferred due to its **data-consistency** point and much simpler to implement, Now checkout the next one.
+## Where the series is going
 
-### 3️⃣ Hybrid Offline Mode (Partially-restricted Write operations)
+The series has three phases. First the normal flow: the local database, the network, and a plain repository. Second a repository layer that stops the bugs the plain one cannot, with the state handlers for the screen above it. Third the complicated cases, where that layer earns its keep.
 
- The Hybrid mode is using both discussed strategies depending on the use cases, for example you may allow the user to update their profile details or personal notes etc but not the public contents that can cause issue with other uses on the same org/team.
+| Phase | Part | What you build |
+|---|---|---|
+| 1. The normal flow | 1 | This part: the choices |
+| | 2 | Set up Room |
+| | 3 | Room's three components and the database |
+| | 4 | Entities |
+| | 5 | DAOs |
+| | 6 | Raw queries |
+| | 7 | `ApiResponse<T>`: one type that absorbs every network result |
+| | 8 | A plain repository: network, Room and `Flow` |
+| 2. Kepty and the layers above it | 9 | A repository layer that works for most apps |
+| | 10 | ContentState handlers: Loading, Empty, Error and Content |
+| | 11 | Form state handlers |
+| 3. The complicated cases | 12 | Lists and paging |
+| | 13 | Accounts, sessions and sign-out |
+| | 14 | Writes and sync |
+| | 15 | Testing the layer as tables |
 
-✅ **View/Read data** offline.    
-✅ **Modify some data even if offline**.   
-❌ **Modify most data only if online**. 
+The order can change as I write, but the destination does not. Parts 2 to 6 are Room and can be read on their own. From Part 7 on, the parts build on each other.
 
-🔵 **Idea Use case:**
+## What I checked, and what I did not
 
-Best option for most simple or complex apps, with or without multi-user but **strictly allow only single-device-login**, this enables the user to do write-operations to user specific data while restricting the same for other parts of the app, there are tradeoffs here as well but only a particular user will be affected in the org/team.
+- **Checked:** the terms for writes and sync, and the "canonical source of truth" wording, against the Android offline-first page. The platforms Room supports, against the Room release notes.
+- **Not checked:** the claims about the cost and speed gains. They depend on your app and your server.
 
-For me the **partial offline mode** stands out as best option and would suggest the same for most use-cases, we will be sticking with this through out this journey.
+## What's Next?
 
-Now, let’s dive into **how we fetch and synchronize data**.
-
----
-
-## **Data Synchronization Strategies**  
-
-Once we are decided on **partial offline mode**, the next question is:  
-👉 **How do we fetch data from the server and keep it updated?**  
-
-There are two main synchronization approaches:  
-
-### 1️⃣ On-Demand (Pull-Based Synchronization)
-
-- **Data is fetched only when the user requests it.**  
-- Data is **invalidated** when it **expires** or is **manually deleted**.  
-- **Lightweight & user-centric**—fetches only relevant data.  
-
-### 2️⃣ Clone (Push-Based Synchronization)
-
-- The local database **mirrors the entire remote database**.  
-- **Auto-updates** when the server sends a flag indicating it was modified.  
-- **Heavy & resource-intensive**, as it may download **unnecessary** data.  
-
-🔹 **Which One Did We Pick?**  
-We chose **On-Demand Synchronization** since it’s:  
-✅ **Efficient** (fetches only what’s needed).  
-✅ **Faster & lightweight** (minimizes unnecessary data transfers).  
-
-However, we use mox of both lets call it a **hybrid approach**, we loaded some data that user will need on the navigating screen to ensure a better user experience.  After that, everything is **strictly on-demand** the data is synced only based on user. 
-
----
-
-## **Which Local Database Library Should You Choose?**  
-
-There are several **local database solutions** available, but we chose **Google’s Room Persistence Library**. Here’s why:  
-
-✅ **Built on SQLite** – but with a modern, developer-friendly API.  
-✅ **Works seamlessly with Kotlin** (supports data classes).  
-✅ **Compile-time SQL query verification** (reduces errors).  
-✅ **Built-in support for LiveData, Flow, and Paging**.  
-✅ **Faster development** (less boilerplate, easy migrations).  
-
-Using **Room** significantly **accelerates development** while maintaining a structured and reliable database. It’s my **go-to solution**, and I highly recommend it for **Android and Kotlin Multiplatform (KMP) projects**.  
-
----
-
-## **What’s Next?**  
-
-This article laid the foundation for an **offline-first architecture** and explained **why we chose partial offline mode & on-demand synchronization**.  
-
-📌 **In the next part of this series, we’ll dive into:**  
-
-- **Setting up Room in an Android**.
-- **Exploring Key Components of Room**.
-
----
+The next part sets up Room: the dependencies, the plugins and the schema folder, for the current versions.
 
 ## **Final Thoughts**  
 
