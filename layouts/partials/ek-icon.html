@@ -1,0 +1,8 @@
+{{- /* Generated from EK-Design site-theme/ek-icon.html. Do not edit the copy.
+       One icon from the shared set, in the colour and size of the text around it. The set: design.eknath.dev/icons/.
+       In a layout: {{ partial "ek-icon.html" "kotlin" }}. In an article: the icon shortcode with the same name.
+       It is decoration, so write the name beside it. */ -}}
+{{- $icon := index (index site.Data "ek-icons").icons . -}}
+{{- if not $icon }}{{ errorf "No icon called %q. The names are on design.eknath.dev/icons/" . }}{{ end -}}
+<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" style="vertical-align:-.125em" aria-hidden="true"><path d="{{ $icon.path }}"/></svg>
+{{- /* */ -}}
