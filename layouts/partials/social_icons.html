@@ -1,0 +1,10 @@
+{{- /* PaperMod's social icons, with a name for screen readers: a title alone is only a hover hint. */ -}}
+<div class="social-icons" {{ with .align}}align="{{.}}" {{- end }}>
+    {{- range site.Params.socialIcons }}
+    {{- $name := (.title | default .name) | title }}
+    <a href="{{ trim .url " " | safeURL }}" target="_blank" rel="noopener noreferrer me"
+        title="{{ $name }}" aria-label="{{ $name }} (opens in a new tab)">
+        {{ partial "svg.html" . }}
+    </a>
+    {{- end }}
+</div>

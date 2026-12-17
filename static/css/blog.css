@@ -16,7 +16,7 @@ body.list,body.dark.list {
   background-attachment:fixed;
 }
 .blog-menu { display:flex;gap:24px;align-items:center;flex-wrap:wrap;padding:15px 0;border-bottom:1px solid var(--ek-border); }
-.blog-menu a { color:var(--ek-muted);font-size:12px; }
+.blog-menu a { display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px; color:var(--ek-muted);font-size:12px; }
 .blog-menu a:hover,.blog-menu a[aria-current] { color:var(--ek-accent); }
 .main { width:min(920px,calc(100% - 80px));max-width:none;margin:0 auto;padding:42px 0 0;min-height:65vh; }
 .home-info { min-height:0;margin:0 0 36px;padding:8px 0 30px;border-bottom:1px solid var(--ek-border); }

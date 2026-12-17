@@ -212,7 +212,7 @@ kbd {
   font-size:10px;
   border:1px solid var(--border);
   border-radius:var(--ek-radius-xs);
-  padding:2px 8px;
+  padding:3px 8px;
   color:var(--muted);
   line-height:1.7
 }
@@ -302,6 +302,9 @@ kbd {
   scroll-margin-top:24px
 }
 :is(h2, h3, h4) > a.ek-anchor {
+  display:inline-block;
+  min-width:24px;
+  min-height:24px;
   margin-right:.3em;
   color:var(--muted);
   font-weight:400;
@@ -461,6 +464,11 @@ kbd {
   gap:24px
 }
 .site-footer a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:24px;
+  min-height:24px;
   color:var(--muted)
 }
 .footer-dot {
@@ -656,8 +664,8 @@ h1,h2,h3,.brand { font-family:var(--ek-font-display); }
 @media (max-width:480px) { .ek-areas { width:auto;flex:1;min-width:0; } .ek-area { flex:1;justify-content:center;padding:0 12px; } }
 
 /* Secondary menu: the slim row of text links under the main header (the Blog's menu look). Markup: ek-subnav.html */
-.ek-subnav { display:flex;gap:24px;align-items:center;flex-wrap:wrap;padding:15px 0;border-bottom:1px solid var(--ek-border); }
-.ek-subnav a { color:var(--ek-muted);font-size:12px; }
+.ek-subnav { display:flex;gap:24px;align-items:center;flex-wrap:wrap;padding:13px 0;border-bottom:1px solid var(--ek-border); }
+.ek-subnav a { display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;color:var(--ek-muted);font-size:12px; }
 .ek-subnav a:hover,.ek-subnav a[aria-current] { color:var(--ek-accent); }
 @media (max-width:900px) { .ek-subnav { gap:18px; } }
 @media (max-width:600px) { .ek-subnav { gap:18px;padding:12px 0; } .ek-subnav a { font-size:11px; } }
@@ -708,8 +716,24 @@ h1,h2,h3,.brand { font-family:var(--ek-font-display); }
 .ek-menu-item { display:block;width:100%;padding:8px 10px;border:0;border-radius:var(--ek-radius-s);background:none;color:var(--ek-text);font:500 13px/1.3 var(--ek-font-body,inherit);text-align:left;cursor:pointer;white-space:nowrap; }
 .ek-menu-item:hover,.ek-menu-item:focus-visible { background:var(--ek-soft);outline:none; }
 .ek-menu-item:focus-visible { box-shadow:inset 0 0 0 2px var(--ek-accent); }
+/* ---- Logo row: small logos whose names pop up under the pointer or the keyboard focus. ---- */
+/* The sides are padded and pulled out again, so a name near the edge is not cut off and never makes the page scroll sideways. */
+.ek-logos { display:flex;flex-wrap:wrap;gap:8px;margin:0 -20px;padding:0 20px;overflow-x:clip;list-style:none; }
+.ek-logos a { position:relative;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--ek-border);border-radius:var(--ek-radius-s);background:var(--ek-panel);color:var(--ek-muted);text-decoration:none;transition:transform .25s cubic-bezier(.3,1.6,.5,1),color .15s,border-color .15s; }
+.ek-logos svg { width:20px;height:20px;fill:currentColor;transition:transform .25s cubic-bezier(.3,1.6,.5,1); }
+/* With the name in a <b>, it stays in view, and the <span> can say something more, such as why. */
+.ek-logos a:has(b) { display:flex;align-items:center;gap:9px;width:auto;padding:0 14px; }
+.ek-logos b { color:var(--ek-text);font:600 14px/1 var(--ek-font-body,inherit); }
+.ek-logos img { display:block;width:22px;height:22px;border-radius:var(--ek-radius-xs); }
+.ek-logos span { position:absolute;bottom:calc(100% + 8px);left:50%;padding:4px 10px;border-radius:var(--ek-radius-xs);background:var(--ek-text);color:var(--ek-bg);font:600 13px/1.5 var(--ek-font-body,inherit);white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,10px) scale(.8);transform-origin:50% 100%;transition:opacity .15s,transform .25s cubic-bezier(.3,1.6,.5,1); }
+.ek-logos a:is(:hover,:focus-visible) { z-index:1;color:var(--ek-accent);border-color:var(--ek-accent);transform:translateY(-4px); }
+.ek-logos a:is(:hover,:focus-visible) svg { transform:scale(1.2); }
+.ek-logos a:is(:hover,:focus-visible) span { opacity:1;transform:translate(-50%,0); }
+.ek-logos li:first-child span { left:0;transform:translateY(10px) scale(.8);transform-origin:21px 100%; }
+.ek-logos li:first-child a:is(:hover,:focus-visible) span { transform:none; }
 @media (prefers-reduced-motion: reduce) {
-  .ek-btn,.ek-caret { transition:none; }
+  .ek-btn,.ek-caret,.ek-logos a,.ek-logos svg,.ek-logos span { transition:none; }
+  .ek-logos a:is(:hover,:focus-visible),.ek-logos a:is(:hover,:focus-visible) svg { transform:none; }
 }
 @media (max-width:600px) {
   /* A menu opens full width under its toolbar, so it can never hang off the edge of the screen. */
@@ -777,6 +801,7 @@ h1,h2,h3,.brand { font-family:var(--ek-font-display); }
 .ek-404 h1 { margin:6px 0 0;font-size:var(--ek-fs-hero,clamp(2.4rem,5vw,3.45rem));font-weight:800;letter-spacing:-.04em;line-height:1.05; }
 .ek-404 .hero-description { margin:16px 0 22px;max-width:46ch; }
 .ek-404-more { display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:26px;font-size:13px;color:var(--ek-muted); }
+.ek-404-more a { display:inline-flex;align-items:center;min-height:24px;min-width:24px; }
 .ek-404-more > span { font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:11px; }
 .ek-game { justify-self:center;width:100%;max-width:340px;padding:14px;border:1px solid var(--ek-border);border-radius:var(--ek-radius-l);background:var(--ek-panel); }
 .ek-game-bar { display:flex;align-items:center;gap:16px;margin:0 0 10px;font-size:13px;color:var(--ek-muted); }
