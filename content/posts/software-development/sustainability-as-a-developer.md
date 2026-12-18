@@ -39,6 +39,15 @@ Dhanika keeps its data in a Google Sheet that the person owns, through a small s
 
 The device is the source of truth. The sheet holds a copy for the person's other devices, and is asked only when there is a reason.
 
+## The lightest server is the one you don't run
+
+The most resource-friendly server is one that doesn't exist. Dhanika has no server of its own and no accounts. Everything a person enters stays on their device. When they want a copy elsewhere, they choose where, and the app does not need me for either way:
+
+- **A backup file.** One file with everything, saved wherever the person likes.
+- **Their own Google Sheet, with their own code.** They copy a template sheet into their Google account. The small script that receives the data comes inside that copy, where they can open it, read every line, and deploy it themselves. It runs on their account, under their limits, and the data goes nowhere else.
+
+This is a choice about resources as much as privacy. There is no database of mine to host, back up, secure and pay for, no servers sitting idle at night, and nothing to scale when more people join: each person brings their own few kilobytes of storage. The cost of keeping someone's data is paid once, by the one person who needs it, with tools they already have.
+
 ## Prefetch only what most people need
 
 Prefetching means fetching data before the person asks for it, so it is there when they do. It makes an app feel instant, and it is also the easiest way to waste the server, the network and the battery on data nobody looks at.
@@ -92,10 +101,20 @@ Building with an AI agent spends tokens, and tokens are computing time and elect
 - **Don't repeat work that cannot have changed.** Running every test after every small edit spends tokens and time to learn nothing new. Run the tests the change can affect, and the full set before you publish.
 - **Keep what you learned.** Notes in a tracker and a short memory file save the next session from working it all out again.
 
+## Why I build small tools like Kepty
+
+Everything above is easy to agree with and easy to forget on a busy day. So I try to write each lesson down once, in a form that does the work for me, and keep it simple enough that using it is the easy path:
+
+- **[Kepty](https://qref.eknath.dev/specs/kepty/)** is how an app keeps its data across memory, storage and a remote: one request where screens would have made many, no asking when nothing can have changed, and every answer saying how far it can be trusted. Written once, it stops each new app from fetching the same data again in its own slightly wrong way.
+- **[Tools](https://tools.eknath.dev/)** are small single-page tools: a checklist, a chart, a QR code. They run in the browser, and the data after `#` in a link stays there, so there is no server behind them either.
+
+Simple and elegant is not only about looks. Less code, fewer requests and fewer servers are also fewer things that use energy, break, and need my time to fix.
+
 ## A checklist for your app
 
 Run your app against these questions. Each "no" is a resource being spent without a reason.
 
+- [ ] Does your app need a server of yours at all, or could people keep their data on their device and in a place they own?
 - [ ] Does the client ask the server only when its copy can be out of date?
 - [ ] Do screens that need the same data share one request?
 - [ ] Is everything you prefetch small, and needed by most people on most visits?
