@@ -1,12 +1,17 @@
-/* The home page's topic filter: the shared pill row (ek-areas). Wide screens: it wraps, as a rounded box.
-   Narrow screens: one line that scrolls sideways, not the shared two-column grid. "html" and :has() outweigh ek-theme.css. */
+/* ek-chips: one line of small filter chips. Never wraps: it scrolls sideways, and an edge fades where more chips hide.
+   The blog's own component for now (layouts/index.html); built from the shared tokens so it can move to EK-Design. */
 .ek-visually-hidden { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap; }
-html .ek-areas.ek-topics:has(.ek-area) { margin:8px 0 28px;border-radius:var(--ek-radius-l); }
-.ek-topics .ek-area { border:0;font:inherit;cursor:pointer;padding:0 16px; }
+.ek-chips { position:relative;margin:4px 0 24px; }
+.ek-chips-row { display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:2px; }
+.ek-chips-row::-webkit-scrollbar { display:none; }
+.ek-chip { flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--ek-border);border-radius:var(--ek-radius-pill);background:transparent;color:var(--ek-muted);font:inherit;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;scroll-snap-align:start;transition:background-color .15s ease,color .15s ease,border-color .15s ease; }
+.ek-chip:hover { color:var(--ek-text);border-color:var(--ek-muted); }
+.ek-chip:focus-visible { outline:2px solid var(--ek-accent);outline-offset:2px; }
+.ek-chip[aria-pressed="true"] { background:var(--ek-button-fill);border-color:var(--ek-button-fill);color:var(--ek-button-text); }
+.ek-chip-count { font-size:12px;font-weight:500;opacity:.7;font-variant-numeric:tabular-nums; }
+.ek-chips::before, .ek-chips::after { content:"";position:absolute;top:0;bottom:0;width:40px;pointer-events:none;opacity:0;transition:opacity .15s ease; }
+.ek-chips::before { left:0;background:linear-gradient(to right,var(--ek-bg),transparent); }
+.ek-chips::after { right:0;background:linear-gradient(to left,var(--ek-bg),transparent); }
+.ek-chips.more-left::before, .ek-chips.more-right::after { opacity:1; }
 .ek-topic-more { display:flex;justify-content:center;margin:8px 0 32px; }
-@media (max-width:900px) {
-  html .ek-areas.ek-topics:has(.ek-area) { display:flex;flex-wrap:nowrap;width:auto;max-width:100%;overflow-x:auto;scrollbar-width:none;border-radius:var(--ek-radius-pill); }
-  .ek-areas.ek-topics::-webkit-scrollbar { display:none; }
-  html .ek-topics .ek-area { flex:0 0 auto;padding:0 14px; }
-  html .ek-topics .ek-area:not([aria-current="page"]) .ek-area-count { display:inline-block; }
-}
+@media (forced-colors:active) { .ek-chip[aria-pressed="true"] { background:Highlight;color:HighlightText;forced-color-adjust:none; } }

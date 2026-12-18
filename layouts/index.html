@@ -4,16 +4,16 @@
 {{- $pages = where $pages "Params.hiddenInHomeList" "!=" "true" }}
 {{- $topics := site.Data.topics }}
 <h1 class="ek-visually-hidden">{{ site.Title }}</h1>
-<nav class="ek-areas ek-topics" aria-label="Topics" hidden>
-  <button type="button" class="ek-area" data-topic="" aria-current="page"><span class="ek-area-title">All <span class="ek-area-count">{{ len $pages }}</span></span></button>
+<nav class="ek-chips" aria-label="Topics" hidden><div class="ek-chips-row">
+  <button type="button" class="ek-chip" data-topic="" aria-pressed="true">All <span class="ek-chip-count">{{ len $pages }}</span></button>
   {{- range $topics }}
   {{- $t := . }}{{ $n := 0 }}
   {{- range $pages }}{{ $cats := apply (.Params.categories | default slice) "lower" "." }}{{ if intersect $cats $t.categories }}{{ $n = add $n 1 }}{{ end }}{{ end }}
   {{- if $n }}
-  <button type="button" class="ek-area" data-topic="{{ .slug }}"><span class="ek-area-title">{{ .name }} <span class="ek-area-count">{{ $n }}</span></span></button>
+  <button type="button" class="ek-chip" data-topic="{{ .slug }}" aria-pressed="false">{{ .name }} <span class="ek-chip-count">{{ $n }}</span></button>
   {{- end }}
   {{- end }}
-</nav>
+</div></nav>
 <div class="ek-topic-list">
 {{- range $index, $page := $pages }}
 {{- $cats := apply ($page.Params.categories | default slice) "lower" "." }}
@@ -35,11 +35,12 @@
 <p class="ek-topic-more" hidden><button type="button" class="ek-btn">Show all posts</button></p>
 <script>
 (() => {
-  const nav = document.querySelector('.ek-topics'), posts = [...document.querySelectorAll('.ek-topic-list > .post-entry')];
+  const nav = document.querySelector('.ek-chips'), row = nav.querySelector('.ek-chips-row'), posts = [...document.querySelectorAll('.ek-topic-list > .post-entry')];
   const more = document.querySelector('.ek-topic-more'), first = 12;
   let all = false;
   const show = topic => {
-    nav.querySelectorAll('.ek-area').forEach(b => b.dataset.topic === topic ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    nav.querySelectorAll('.ek-chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.topic === topic)));
+    nav.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const match = posts.filter(p => !topic || p.dataset.topics.split(' ').includes(topic));
     const cut = topic || all ? match.length : first;
     posts.forEach(p => { p.hidden = true; });
@@ -48,14 +49,17 @@
   };
   const fromHash = () => (location.hash.match(/^#topic=([\w-]+)$/) || [])[1] || '';
   nav.hidden = false;
+  // Fade an edge only where more chips are hidden past it.
+  const edges = () => { nav.classList.toggle('more-left', row.scrollLeft > 2); nav.classList.toggle('more-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 2); };
+  row.addEventListener('scroll', edges, { passive: true }); addEventListener('resize', edges);
   nav.addEventListener('click', e => {
-    const b = e.target.closest('.ek-area'); if (!b) return;
+    const b = e.target.closest('.ek-chip'); if (!b) return;
     history.replaceState(null, '', b.dataset.topic ? '#topic=' + b.dataset.topic : location.pathname);
     show(b.dataset.topic);
   });
   more.querySelector('button').addEventListener('click', () => { all = true; show(fromHash()); });
   addEventListener('hashchange', () => show(fromHash()));
-  show(fromHash());
+  show(fromHash()); edges();
 })();
 </script>
 {{- end }}
