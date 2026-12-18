@@ -46,7 +46,7 @@ Then platforms. It's Mac first, OpenAI has said Windows is coming, probably Linu
 
 What I find most interesting isn't technical. When I started dictating instead of typing, I realised that speaking to a person and speaking to a computer are completely different, and getting used to the second takes time. Once that smooths out, people will grow up expecting to say what they want. And most of us talk less than we used to. Talking to something that listens builds a small bond. It sounds tiny, but I think it does people good.
 
-If models get cheaper, maybe small enough to run locally, a pin or a locket you can just talk to might start to feel natural. That's the idea behind my [Persona](https://projects.eknath.dev/projects/persona/): one place that knows your life and quietly helps you learn and get better at what you do. Beside you, not instead of you.
+If models get cheaper, maybe small enough to run locally, a pin or a locket you can just talk to might start to feel natural. That's the idea behind my [Persona](https://projects.eknath.dev/persona/): one place that knows your life and quietly helps you learn and get better at what you do. Beside you, not instead of you.
 
 ## Last thoughts
 

@@ -327,4 +327,4 @@ A product that disappears takes its lessons with it unless you write them down. 
 
 If you are building anything that turns configuration into a backend, my honest advice is to spend your first week on the contract and the vocabulary, and your second on the storage. The prototype is the argument for that order: the contract held up, and the storage is what ran out first.
 
-The short project page, with the architecture at a glance and the archived OpenAPI contract and agent skill, is on [the projects site](https://projects.eknath.dev/projects/nocoderest/).
+The short project page, with the architecture at a glance and the archived OpenAPI contract and agent skill, is on [the projects site](https://projects.eknath.dev/nocoderest/).

@@ -7,7 +7,7 @@ tags: ["Sustainability", "Performance", "Mobile", "Offline-first", "Kepty", "AI"
 categories: ["software-development"]
 ---
 
-This article is about one habit: seeing everything an app uses as a resource, and spending it on purpose. The server's capacity, the network, the phone's battery and memory, the size of the app, the AI tokens we burn while building it, and above all the time of the person using it. You will end with a short checklist you can run against your own app. It is written for app developers, mobile and web, who have shipped something and now want it to cost less for everyone involved. The examples come from [Dhanika](https://projects.eknath.dev/projects/dhanika-cmp/), a budget app I build in Compose Multiplatform, measured this week.
+This article is about one habit: seeing everything an app uses as a resource, and spending it on purpose. The server's capacity, the network, the phone's battery and memory, the size of the app, the AI tokens we burn while building it, and above all the time of the person using it. You will end with a short checklist you can run against your own app. It is written for app developers, mobile and web, who have shipped something and now want it to cost less for everyone involved. The examples come from [Dhanika](https://projects.eknath.dev/dhanika-cmp/), a budget app I build in Compose Multiplatform, measured this week.
 
 ## Everything is a resource
 

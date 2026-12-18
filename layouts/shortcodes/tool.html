@@ -21,5 +21,5 @@
 {{- $pairs := slice -}}
 {{- range $k, $v := $params }}{{ $pairs = $pairs | append (printf "%s=%s" $k (urlquery $v)) }}{{ end -}}
 {{- $query := delimit $pairs "&" -}}
-{{- $url := printf "https://tools.eknath.dev/tools/%s/#%s%smode=present" $name $query (cond (gt (len $query) 0) "&" "") -}}
+{{- $url := printf "https://tools.eknath.dev/%s/#%s%smode=present" $name $query (cond (gt (len $query) 0) "&" "") -}}
 {{- partial "ek-tool-embed.html" (dict "url" $url "title" (.Get "title") "height" (.Get "height") "caption" (.Get "caption")) -}}

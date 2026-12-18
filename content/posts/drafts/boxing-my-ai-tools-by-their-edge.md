@@ -26,7 +26,7 @@ These are my boxes right now:
 
 Claude, through Claude Code, is my daily driver and the place where the actual coding happens.
 
-It sits inside my repositories, reads the codebase, changes the code, runs the tests and stays with me on the hard parts. When I am building [Dhanika](https://projects.eknath.dev/projects/dhanika-cmp/) or [Keel](https://projects.eknath.dev/projects/keel/), it is the pair programmer at the desk, and I review its code like any other contribution.
+It sits inside my repositories, reads the codebase, changes the code, runs the tests and stays with me on the hard parts. When I am building [Dhanika](https://projects.eknath.dev/dhanika-cmp/) or [Keel](https://projects.eknath.dev/keel/), it is the pair programmer at the desk, and I review its code like any other contribution.
 
 Inside this box I choose by the work too, not by size or price. Sonnet 5.5 was my daily model until I found that Opus 5.5 does the same job better. Neither is the largest Claude model: that is Fable 5.2, and I don't need it for an ordinary day.
 
