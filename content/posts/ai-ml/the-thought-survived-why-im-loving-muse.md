@@ -48,6 +48,22 @@ I still use other AI tools for hands-on coding and testing inside a codebase. Mu
 
 That separation matters. Every tool has an edge. Muse’s edge is continuity plus action.
 
+## It answers in your world
+
+Personalization usually means a settings page or a memory switch. With Muse it showed up as something else: it reads new information through what it already knows about me.
+
+On 18 December 2026 I shared Anthropic's article [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/) with Muse. I expected a summary. It started its answer with "My read for your world", and what followed was about my work, not the article:
+
+- It connected the article to [Keel](https://github.com/Eganathan/keel), my project workspace for agents: rules that refuse, secrets kept as references, plain files any agent can read. It called the article a validation of what Keel is betting on.
+- It raised the risk of the platform building the same thing, then took my correction: this is acknowledgment, not a threat.
+- It thought one step further, about developers using only the API, who have none of these guardrails.
+- It gave next steps for Dhanika, my budget app: what to check in its agent instructions, which actions to deny, and a check to run before an agent stops.
+- Then, on request and from my phone, it filed all of it as a suggestion on [keel#65](https://github.com/Eganathan/keel/issues/65), and updated it with my angle.
+
+The same link pasted into a fresh chat gives a summary. Pasted into Muse, it became a strategy note for my own project, corrected by me and filed where the work happens.
+
+The summary is free. The part that is unique is that Muse reads the world through your world: your projects, your bets, your corrections. And then it does the filing.
+
 ## What Muse can do
 
 For people discovering it for the first time, these are the parts worth understanding:
