@@ -104,7 +104,7 @@ How I made and keep the key:
 3. **Keep two copies with the passwords**, in two places that don't fail together: a password manager and an offline copy. A key without its password is as lost as no key.
 4. **Write down its fingerprints** with `keytool -list -v -keystore dhanika.jks`. You need them for the next point.
 
-**Google Sign-In and Firebase check the key too.** They know your app by the SHA-1 fingerprint of the key that signed it. With Play App Signing, the app people download from Play is signed by Google's key, not yours. If you register only your own key's SHA-1, sign-in works in your builds and fails for everyone who installed from Play. Register the SHA-1 of both: yours, and the app signing key from **Play Console → Test and release → App integrity** ([Authenticating your client](https://developers.google.com/android/guides/client-auth)). Dhanika has no sign-in, but this is the mistake I see most.
+**Google Sign-In and Firebase check the key too.** They know your app by the SHA-1 fingerprint of the key that signed it. With Play App Signing, the app people download from Play is signed by Google's key, not yours. If you register only your own key's SHA-1, sign-in works in your builds and fails for everyone who installed from Play. Register the SHA-1 of both: yours, and the app signing key, shown on the **App integrity** page in Play Console ([Authenticating your client](https://developers.google.com/android/guides/client-auth)). Dhanika has no sign-in, but it's a common way to lose a day.
 
 ## Trying it before merging
 
@@ -164,6 +164,7 @@ The jobs run side by side, so the release is about as slow as the iPhone build. 
 
 What changed since the first run, newest first.
 
+- **18 December 2026: a section on the key.** How to make it once and never lose it: the upload key and the app signing key, where to keep them, and the SHA-1 that Google Sign-In and Firebase need from both.
 - **18 December 2026: no version in the file names.** The files were `Dhanika-1.0.0-mac.dmg`; now they are `Dhanika-mac.dmg`. GitHub's `releases/latest/download/` address only works when a file has the same name in every release, and I wanted the app to offer download buttons that never go out of date. A pre-release (a tag with `-`) is not "latest", so these links start working from the first full release, `v1.0.0`.
 
 ## Use it for your app
