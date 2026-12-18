@@ -82,9 +82,29 @@ Two more locks:
 - **Pull requests from forks never get secrets.** Nobody can open a PR that prints my key.
 - **The secrets sit in a GitHub environment called `release`, which only tags starting with `v` may use.** A workflow running from any branch can't reach them, and only I can push tags.
 
-I made the key in Android Studio (**Build → Generate Signed App Bundle or APK → Create new**), saved it outside the project, and backed it up with its passwords.
+## Make the key once, and never lose it
 
-For Google Play, I'm letting Google keep the real signing key and using mine only to upload. If an upload key is lost or leaked, Google can replace it. The cost: the APK from GitHub and the app from Play can't update each other, so once the app is on Play, Android users should get it there.
+This is the part to get right before anything else. An Android app can only be updated by an app signed with the same key. Lose the key, and your users can't get the next version: you can only publish a new app under a new name, and everyone has to find it and install it again. In an offline-first app like Dhanika, that also means uninstalling the old one, and with it the data on the phone unless they made a backup.
+
+There are two keys to know about:
+
+| Key | Who keeps it | If it's lost |
+|---|---|---|
+| **Upload key** | You. It signs what you upload to Google Play. | With Play App Signing, Google can reset it: you ask in Play Console and register a new one. |
+| **App signing key** | Google, with Play App Signing. It signs what people download from Play. | Google keeps it, so it can't be lost by you. |
+
+Without Play App Signing there is only one key, and Android's own documentation says it plainly: "if you lose your app's signing key, you lose the ability to update your app" ([App signing](https://developer.android.com/studio/publish/app-signing)). So I use Play App Signing, and my key is only the upload key.
+
+**The APK on GitHub is the exception.** Nobody re-signs it, so for those users my upload key *is* the signing key. If I lost it, GitHub users could not update; Play users would be fine. The APK from GitHub and the app from Play also can't update each other, as they are signed by different keys, so once the app is on Play, Android users should get it there.
+
+How I made and keep the key:
+
+1. **Make it in Android Studio:** **Build → Generate Signed App Bundle or APK → Create new.** Give it at least 25 years: Google Play needs a key valid until after 22 October 2033.
+2. **Save it outside the project.** The `.gitignore` also blocks `*.jks` and `*.keystore`, in case a copy ever lands inside.
+3. **Keep two copies with the passwords**, in two places that don't fail together: a password manager and an offline copy. A key without its password is as lost as no key.
+4. **Write down its fingerprints** with `keytool -list -v -keystore dhanika.jks`. You need them for the next point.
+
+**Google Sign-In and Firebase check the key too.** They know your app by the SHA-1 fingerprint of the key that signed it. With Play App Signing, the app people download from Play is signed by Google's key, not yours. If you register only your own key's SHA-1, sign-in works in your builds and fails for everyone who installed from Play. Register the SHA-1 of both: yours, and the app signing key from **Play Console → Test and release → App integrity** ([Authenticating your client](https://developers.google.com/android/guides/client-auth)). Dhanika has no sign-in, but this is the mistake I see most.
 
 ## Trying it before merging
 
