@@ -46,6 +46,8 @@ The most resource-friendly server is one that doesn't exist. Dhanika has no serv
 - **A backup file.** One file with everything, saved wherever the person likes.
 - **Their own Google Sheet, with their own code.** They copy a template sheet into their Google account. The small script that receives the data comes inside that copy, where they can open it, read every line, and deploy it themselves. It runs on their account, under their limits, and the data goes nowhere else.
 
+This is what offline-first apps do gracefully. The app works fully on the device, and the network is used only to share or keep a copy, when there is something to send. Nobody waits for a server to show their own data, and no server is asked to serve data the device already has. I wrote about building an app this way in the [offline-first series](/posts/offline-first-series/upgrading-your-app-to-offline-first-with-room-part-1/).
+
 This is a choice about resources as much as privacy. There is no database of mine to host, back up, secure and pay for, no servers sitting idle at night, and nothing to scale when more people join: each person brings their own few kilobytes of storage. The cost of keeping someone's data is paid once, by the one person who needs it, with tools they already have.
 
 ## Prefetch only what most people need
