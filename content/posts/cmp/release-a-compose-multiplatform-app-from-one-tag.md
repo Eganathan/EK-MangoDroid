@@ -1,0 +1,318 @@
+---
+date: '2026-12-18T10:00:00+05:30'
+draft: false
+title: 'One Git Tag, Every Platform: Releasing a Compose Multiplatform App With GitHub Actions'
+description: 'How I made one tag build Dhanika for Android, iPhone, Mac, Windows and Linux on GitHub, kept the Android key out of a public repo, and what broke on the first run.'
+tags: ["Kotlin", "Compose Multiplatform", "KMP", "GitHub Actions", "Android", "iOS", "Release"]
+categories: ["Compose Multiplatform"]
+---
+
+Dhanika is a budget app written once in Compose Multiplatform. It runs on Android, iPhone, Mac, Windows, Linux and in the browser. The browser version is a website, so it was easy to share. The others were not: the stores haven't approved the app yet, and building six installers by hand on my own machine for every version is not something I'd keep doing.
+
+So I wanted this:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+and, about 25 minutes later, one GitHub release with every file on it. No builds on my laptop. This is a live learning: I update it as the app goes through its first real releases and on to the stores. It covers how that works, what I had to think about because the repo is public, and what broke on the first run. The full workflow file is at the end. The steps for a whole Compose Multiplatform app, from a new project to a release, are in the [Compose Multiplatform](https://qref.eknath.dev/skills/compose-multiplatform/) skill on QuickRef.
+
+## What one tag gives
+
+| File | For | Signed? |
+|---|---|---|
+| `Dhanika-1.0.0-android.apk` (7 MB) | Installing on an Android phone | Yes |
+| `Dhanika-1.0.0-google-play.aab` (9 MB) | Uploading to Google Play | Yes |
+| `Dhanika-1.0.0-iphone-unsigned.ipa` (14 MB) | A jailbroken iPhone, or signing it yourself | No |
+| `Dhanika-1.0.0-mac.dmg` (73 MB) | Mac | No |
+| `Dhanika-1.0.0-windows.msi` (73 MB) | Windows | No |
+| `Dhanika-1.0.0-linux.deb` (67 MB) | Ubuntu and Debian | No |
+| `SHA256SUMS.txt` | Checking a download is the file that was built | |
+
+The desktop installers are large because each carries its own Java runtime, so nobody has to install Java. Signing the Apple and Windows files needs paid developer accounts, which I don't have yet. The release notes say what warning people will see and what to press.
+
+## The shape of the workflow
+
+Five jobs, each on the machine it needs:
+
+| Job | Runs on | Does |
+|---|---|---|
+| check | Ubuntu | The tag matches the version in `version.properties`, and the tests pass |
+| android | Ubuntu | Builds the signed APK and the Play bundle |
+| ios | macOS | Builds the shared code for the iPhone, then the app with `xcodebuild` and signing turned off, and zips it into an `.ipa` |
+| desktop | macOS, Windows and Ubuntu, side by side | One installer each |
+| release | Ubuntu, tags only | Collects every file and runs `gh release create` |
+
+The version lives in one file, `version.properties`, which Android, desktop and Xcode all read. The `check` job refuses a tag that doesn't match it, so I can't release `v1.0.1` with `1.0.0` inside the app.
+
+An unsigned IPA turned out to be simple. Build for a real iPhone with signing switched off, then put the `.app` in a folder named `Payload` and zip it:
+
+```bash
+xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release -sdk iphoneos \
+  -destination 'generic/platform=iOS' -derivedDataPath build/ios \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+mkdir Payload && cp -R build/ios/Build/Products/Release-iphoneos/*.app Payload/
+zip -qry Dhanika-iphone-unsigned.ipa Payload
+```
+
+## A signing key in a public repo
+
+The question I asked first was: the repo is public, so where does the Android key go?
+
+Never in the code. The key and its passwords are GitHub **secrets**, which are encrypted, can't be read back (not even by me), and are hidden in logs. Gradle reads them from environment variables and builds unsigned when they're missing:
+
+```kotlin
+val releaseKey = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull
+signingConfigs {
+    if (releaseKey != null) create("release") {
+        storeFile = file(releaseKey)
+        storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+        keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+        keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").get()
+    }
+}
+```
+
+The workflow writes the key to a temporary file, builds, and deletes it.
+
+Two more locks:
+
+- **Pull requests from forks never get secrets.** Nobody can open a PR that prints my key.
+- **The secrets sit in a GitHub environment called `release`, which only tags starting with `v` may use.** A workflow running from any branch can't reach them, and only I can push tags.
+
+I made the key in Android Studio (**Build → Generate Signed App Bundle or APK → Create new**), saved it outside the project, and backed it up with its passwords.
+
+For Google Play, I'm letting Google keep the real signing key and using mine only to upload. If an upload key is lost or leaked, Google can replace it. The cost: the APK from GitHub and the app from Play can't update each other, so once the app is on Play, Android users should get it there.
+
+## Trying it before merging
+
+A tag with a `-` in it, such as `v1.0.0-rc.1`, makes a **pre-release**: GitHub marks it as a test and doesn't show it as the latest version. Since the workflow starts on any tag, I could try the whole thing from my feature branch before merging anything.
+
+That was a good idea, because the first try failed.
+
+## What broke on the first run
+
+**The workflow didn't start at all.** It failed in 0 seconds with "This run likely failed because of a workflow file issue." I had written:
+
+```yaml
+with: { name: desktop-${{ matrix.from }}, path: out/* }
+```
+
+The `{` of `${{` inside a one-line `{ … }` map is invalid YAML. Writing the map over several lines fixed it. Since then I run [actionlint](https://github.com/rhysd/actionlint) before pushing any workflow; it found this in a second.
+
+**Android and Linux failed with `429 Too Many Requests`.** Five jobs started at the same moment and all asked Maven Central for the same Compose Gradle plugin. Maven Central refused some of them. Nothing was wrong with the code, and rerunning only the failed jobs (`gh run rerun <id> --failed`) passed. For next time, every Gradle call goes through a small retry:
+
+```bash
+gradle_retry() {
+  for attempt in 1 2 3; do
+    ./gradlew "$@" --console=plain && return 0
+    [ "$attempt" = 3 ] && return 1
+    echo "::warning::Gradle failed (attempt $attempt). Trying again in a minute."
+    sleep 60
+  done
+}
+```
+
+A normal release loses no time, and a busy moment costs a minute instead of the release. I thought about simply delaying the jobs by a few minutes, but that slows every release and still fails when the server is busy for other reasons.
+
+**A 57 MB file went into the repo.** When I made the key, Android Studio also built a signed APK into `androidApp/release/`, next to a 57 MB `mapping.txt`. A commit that staged everything pushed both to the public branch. Nothing secret was in them (an APK holds only the public certificate), but now they sit in the branch history. They're removed, `.gitignore` now blocks `*.apk`, `*.aab`, `*.jks` and that folder, and a squash merge keeps them out of the main branch. Lesson: stage files by name.
+
+**The button I didn't press.** Rereading the workflow afterwards, I noticed that running it by hand from a branch would fail the Android job, because the `release` environment only lets tags in. The fix gives the job the environment only for a tag:
+
+```yaml
+environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
+```
+
+Run by hand, it now builds everything without the key and leaves the APK out.
+
+## How long it takes
+
+On GitHub's machines, the first time, with nothing cached:
+
+| Job | Time |
+|---|---|
+| Tests | 2½ minutes |
+| Windows | 5 minutes |
+| Mac | 8 minutes |
+| iPhone | 20 minutes |
+
+The jobs run side by side, so the release is about as slow as the iPhone build. Compiling the shared Kotlin to native iPhone code in release mode is the slow part. For a public repository the minutes are free; for a private one, macOS minutes count ten times against the free allowance.
+
+## Use it for your app
+
+1. Copy the two files below into `.github/`, and change the names under `env` (and `:shared:` if your iPhone framework module is called something else).
+2. Read the version from one `version.properties` file in Android, desktop and Xcode.
+3. Make a key, and put the four secrets in a `release` environment that only `v*` tags may use.
+4. Write a `RELEASES.md`, which becomes the release text.
+5. Run `actionlint`, push, and push a `v1.0.0-rc.1` tag.
+
+The [Compose Multiplatform](https://qref.eknath.dev/skills/compose-multiplatform/) skill goes through these with a check at each step.
+
+`.github/gradle-retry.sh`:
+
+```bash
+# Runs Gradle, and again after a minute when it fails, up to three times. For downloads that a busy server refused.
+gradle_retry() {
+  for attempt in 1 2 3; do
+    ./gradlew "$@" --console=plain && return 0
+    [ "$attempt" = 3 ] && return 1
+    echo "::warning::Gradle failed (attempt $attempt). Trying again in a minute."
+    sleep 60
+  done
+}
+```
+
+`.github/workflows/release.yml`, as it passed on 18 December 2026:
+
+```yaml
+# .github/workflows/release.yml
+# Push a tag such as v1.0.0 (must match MARKETING_VERSION in version.properties) to build every app and release it.
+# A tag with a "-" in it, such as v1.0.0-rc.1, makes a pre-release. Change the names under "env" for your project.
+# Secrets, in the environment "release" that only v* tags may use:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # builds everything without releasing it, to try the workflow
+
+permissions:
+  contents: read
+
+env:
+  APP: YourApp
+  ANDROID_MODULE: androidApp
+  DESKTOP_MODULE: desktopApp
+  IOS_PROJECT: iosApp/iosApp.xcodeproj
+  IOS_SCHEME: iosApp
+
+# Maven Central sometimes answers jobs that start together with "429 Too Many Requests". gradle_retry tries again
+# after a minute, up to three times, so a busy moment costs a minute and not a release.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        name: The tag and version.properties agree
+        run: |
+          version=$(grep '^MARKETING_VERSION=' version.properties | cut -d= -f2)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ] && [[ "$GITHUB_REF_NAME" != "v$version-"* ]]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but version.properties says $version"; exit 1
+          fi
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: source .github/gradle-retry.sh && gradle_retry desktopTest
+
+  android:
+    needs: check
+    runs-on: ubuntu-latest
+    # Only a tag gets the key. Run by hand from a branch, the job runs without it and leaves the APK out.
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
+    timeout-minutes: 45
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: env.HAS_KEY != 'true'
+        run: echo "::warning::No Android key in the secrets, so there is no APK in this release"
+      - if: env.HAS_KEY == 'true'
+        uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: 21 }
+      - if: env.HAS_KEY == 'true'
+        uses: gradle/actions/setup-gradle@v4
+      - if: env.HAS_KEY == 'true'
+        name: APK to download, and the bundle for Google Play
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          source .github/gradle-retry.sh && gradle_retry :$ANDROID_MODULE:assembleRelease :$ANDROID_MODULE:bundleRelease
+          rm "$ANDROID_KEYSTORE_FILE"
+          mkdir out
+          cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-${{ needs.check.outputs.version }}-android.apk"
+          cp $ANDROID_MODULE/build/outputs/bundle/release/*-release.aab "out/$APP-${{ needs.check.outputs.version }}-google-play.aab"
+      - if: env.HAS_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with: { name: android, path: out/* }
+
+  ios:
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The shared code for the iPhone, which Xcode then finds built
+        run: source .github/gradle-retry.sh && gradle_retry :shared:linkReleaseFrameworkIosArm64
+      - name: Unsigned IPA, for a jailbroken iPhone or to sign yourself
+        run: |
+          xcodebuild -project "$IOS_PROJECT" -scheme "$IOS_SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload out
+          cp -R build/ios/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qry "out/$APP-${{ needs.check.outputs.version }}-iphone-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: ios, path: out/* }
+
+  desktop:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, task: packageDmg, from: dmg, name: mac.dmg }
+          - { os: windows-latest, task: packageMsi, from: msi, name: windows.msi }
+          - { os: ubuntu-latest, task: packageDeb, from: deb, name: linux.deb }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: source .github/gradle-retry.sh && gradle_retry :${{ env.DESKTOP_MODULE }}:${{ matrix.task }}
+      - shell: bash
+        run: |
+          mkdir out
+          cp ${{ env.DESKTOP_MODULE }}/build/compose/binaries/main/${{ matrix.from }}/*.${{ matrix.from }} "out/$APP-${{ needs.check.outputs.version }}-${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.from }}
+          path: out/*
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [check, android, ios, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: One release with every file, and the notes from RELEASES.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l out
+          (cd out && sha256sum * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" out/* --title "$APP ${{ needs.check.outputs.version }}" --notes-file RELEASES.md --verify-tag $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
+```
+
+The stores come next. Until they approve the app, this is how people get it, and every release from now on is one command.
