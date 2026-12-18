@@ -1,8 +1,8 @@
 ---
 date: '2026-12-18T10:00:00+05:30'
 draft: false
-title: 'One Git Tag, Every Platform: Releasing a Compose Multiplatform App With GitHub Actions'
-description: 'How I made one tag build Dhanika for Android, iPhone, Mac, Windows and Linux on GitHub, kept the Android key out of a public repo, and what broke on the first run.'
+title: 'Compose Multiplatform Release with GitHub Actions: Android, iOS and Desktop From One Tag'
+description: 'A Compose Multiplatform (KMP) release pipeline on GitHub Actions: how I made one tag build Dhanika for Android, iPhone, Mac, Windows and Linux on GitHub, kept the Android key out of a public repo, and what broke on the first run.'
 tags: ["Kotlin", "Compose Multiplatform", "KMP", "GitHub Actions", "Android", "iOS", "Release"]
 categories: ["Compose Multiplatform"]
 ---
