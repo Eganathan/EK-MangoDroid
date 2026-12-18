@@ -1,0 +1,26 @@
+# The home page's topic filter. Each post's categories (any case) map to one or more of these topics,
+# so the filter stays short while posts keep their own categories. A category not listed here is shown only under All.
+- name: Android
+  slug: android
+  categories: [android, jetpack compose, ml kit, performance]
+- name: Multiplatform
+  slug: multiplatform
+  categories: [kmp, compose multiplatform, kotlin]
+- name: AI
+  slug: ai
+  categories: [ai, ai/ml, ai-tools]
+- name: Java
+  slug: java
+  categories: [java]
+- name: DSA
+  slug: dsa
+  categories: [dsa]
+- name: Linux and shell
+  slug: linux
+  categories: [linux, bash, scripting, terminal, command line]
+- name: Engineering
+  slug: engineering
+  categories: [software-development, software development, development, engineering, workflow, productivity, iot, talks, community]
+- name: Thoughts
+  slug: thoughts
+  categories: [thoughts, mindset, reflections, philosophy, work]

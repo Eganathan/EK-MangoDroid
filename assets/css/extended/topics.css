@@ -1,0 +1,12 @@
+/* The home page's topic filter: the shared pill row (ek-areas). Wide screens: it wraps, as a rounded box.
+   Narrow screens: one line that scrolls sideways, not the shared two-column grid. "html" and :has() outweigh ek-theme.css. */
+.ek-visually-hidden { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap; }
+html .ek-areas.ek-topics:has(.ek-area) { margin:8px 0 28px;border-radius:var(--ek-radius-l); }
+.ek-topics .ek-area { border:0;font:inherit;cursor:pointer;padding:0 16px; }
+.ek-topic-more { display:flex;justify-content:center;margin:8px 0 32px; }
+@media (max-width:900px) {
+  html .ek-areas.ek-topics:has(.ek-area) { display:flex;flex-wrap:nowrap;width:auto;max-width:100%;overflow-x:auto;scrollbar-width:none;border-radius:var(--ek-radius-pill); }
+  .ek-areas.ek-topics::-webkit-scrollbar { display:none; }
+  html .ek-topics .ek-area { flex:0 0 auto;padding:0 14px; }
+  html .ek-topics .ek-area:not([aria-current="page"]) .ek-area-count { display:inline-block; }
+}

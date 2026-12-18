@@ -3,6 +3,7 @@ title: "How to Set Up Telegram Alerts for SSH Logins on Debian"
 date: 2025-09-13T10:00:00+05:30
 draft: false
 tags: ["debian", "vps", "security", "telegram", "ssh", "automation"]
+categories: ["linux"]
 ---
 
 Securing your Virtual Private Server (VPS) is critical. A simple and effective way to monitor access is to receive real-time notifications for every successful SSH login. This guide provides a step-by-step walkthrough for setting up instant Telegram alerts on a Debian-based server, giving you immediate awareness of all shell access.

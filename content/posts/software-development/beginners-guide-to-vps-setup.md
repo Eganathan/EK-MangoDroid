@@ -3,6 +3,7 @@ title: "A Beginner's Guide to Your First Hour on a Linux VPS"
 date: 2025-09-13T11:00:00+05:30
 draft: false
 tags: ["vps", "linux", "server", "beginner", "security", "ubuntu", "debian", "nginx", "ssl"]
+categories: ["linux"]
 ---
 
 Congratulations on your new Virtual Private Server (VPS)! This is your own private space on the internet, a blank canvas ready for your projects. That freedom can also be a bit intimidating. What should you do first?

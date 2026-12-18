@@ -1,6 +1,7 @@
 ---
 date: '2025-05-26T16:01:45+05:30' 
 title: 'Google IO 2025 Updates Filtered for Android Developers'
+categories: ["android"]
 ---
 Google I/O 2025 just wrapped up, and as usual, it delivered a wave of exciting announcements and updates for Android developers. From revolutionary testing tools to enhanced IDE features and broader device support, this year's I/O promises to streamline workflows and unlock new possibilities, if you missed and like to watch them,(here is the playlist)[https://youtube.com/playlist?list=PLWz5rJ2EKKc86SrjccwTtBzH4Ptu3Mrai&si=1BMDinkRFfi4dL9S]
 

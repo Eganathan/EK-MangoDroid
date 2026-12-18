@@ -1,0 +1,61 @@
+{{- define "main" }}
+{{/* The blog's home: no introduction, a topic filter (data/topics.yaml) and every post. Without JavaScript every post is listed. */}}
+{{- $pages := where site.RegularPages "Type" "in" site.Params.mainSections }}
+{{- $pages = where $pages "Params.hiddenInHomeList" "!=" "true" }}
+{{- $topics := site.Data.topics }}
+<h1 class="ek-visually-hidden">{{ site.Title }}</h1>
+<nav class="ek-areas ek-topics" aria-label="Topics" hidden>
+  <button type="button" class="ek-area" data-topic="" aria-current="page"><span class="ek-area-title">All <span class="ek-area-count">{{ len $pages }}</span></span></button>
+  {{- range $topics }}
+  {{- $t := . }}{{ $n := 0 }}
+  {{- range $pages }}{{ $cats := apply (.Params.categories | default slice) "lower" "." }}{{ if intersect $cats $t.categories }}{{ $n = add $n 1 }}{{ end }}{{ end }}
+  {{- if $n }}
+  <button type="button" class="ek-area" data-topic="{{ .slug }}"><span class="ek-area-title">{{ .name }} <span class="ek-area-count">{{ $n }}</span></span></button>
+  {{- end }}
+  {{- end }}
+</nav>
+<div class="ek-topic-list">
+{{- range $index, $page := $pages }}
+{{- $cats := apply ($page.Params.categories | default slice) "lower" "." }}
+{{- $mine := slice }}{{ range $topics }}{{ if intersect $cats .categories }}{{ $mine = $mine | append .slug }}{{ end }}{{ end }}
+<article class="post-entry" data-topics="{{ delimit $mine " " }}">
+  {{- $isHidden := ($page.Param "cover.hiddenInList") | default ($page.Param "cover.hidden") | default false }}
+  {{- partial "cover.html" (dict "cxt" $page "IsSingle" false "isHidden" $isHidden) }}
+  <header class="entry-header"><h2 class="entry-hint-parent">{{ $page.Title }}</h2></header>
+  {{- if ne ($page.Param "hideSummary") true }}
+  <div class="entry-content"><p>{{ $page.Summary | plainify | htmlUnescape }}{{ if $page.Truncated }}...{{ end }}</p></div>
+  {{- end }}
+  {{- if not ($page.Param "hideMeta") }}
+  <footer class="entry-footer">{{ partial "post_meta.html" $page }}</footer>
+  {{- end }}
+  <a class="entry-link" aria-label="post link to {{ $page.Title | plainify }}" href="{{ $page.Permalink }}"></a>
+</article>
+{{- end }}
+</div>
+<p class="ek-topic-more" hidden><button type="button" class="ek-btn">Show all posts</button></p>
+<script>
+(() => {
+  const nav = document.querySelector('.ek-topics'), posts = [...document.querySelectorAll('.ek-topic-list > .post-entry')];
+  const more = document.querySelector('.ek-topic-more'), first = 12;
+  let all = false;
+  const show = topic => {
+    nav.querySelectorAll('.ek-area').forEach(b => b.dataset.topic === topic ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    const match = posts.filter(p => !topic || p.dataset.topics.split(' ').includes(topic));
+    const cut = topic || all ? match.length : first;
+    posts.forEach(p => { p.hidden = true; });
+    match.forEach((p, i) => { p.hidden = i >= cut; });
+    more.hidden = cut >= match.length;
+  };
+  const fromHash = () => (location.hash.match(/^#topic=([\w-]+)$/) || [])[1] || '';
+  nav.hidden = false;
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('.ek-area'); if (!b) return;
+    history.replaceState(null, '', b.dataset.topic ? '#topic=' + b.dataset.topic : location.pathname);
+    show(b.dataset.topic);
+  });
+  more.querySelector('button').addEventListener('click', () => { all = true; show(fromHash()); });
+  addEventListener('hashchange', () => show(fromHash()));
+  show(fromHash());
+})();
+</script>
+{{- end }}

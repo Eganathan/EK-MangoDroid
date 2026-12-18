@@ -3,6 +3,7 @@ title: "Advanced VPS Guide: Mastering Nginx, Subdomains, and Reverse Proxies"
 date: 2025-09-07T12:00:00+05:30
 tags: ["vps", "linux", "server", "nginx", "security", "subdomain", "reverse-proxy"]
 draft: false
+categories: ["linux"]
 ---
 
 A Virtual Private Server (VPS) is your personal canvas on the internet. While basic setup is straightforward, unlocking its true potential requires mastering the web server. This guide dives deep into using Nginx to host multiple projects, manage subdomains, and route traffic to different services, transforming your single server into a multi-functional powerhouse.

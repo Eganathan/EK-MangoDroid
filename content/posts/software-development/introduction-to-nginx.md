@@ -3,6 +3,7 @@ title: "Introduction to Nginx: Hosting Your First Website"
 date: 2025-09-13T12:00:00+05:30
 draft: false
 tags: ["nginx", "web server", "linux", "vps", "beginner"]
+categories: ["linux"]
 ---
 
 So you have a server, and now you want to share your project with the world. To do that, you need a web server. Nginx (pronounced "Engine-X") is one of the most popular, powerful, and efficient web servers available. It's famous for its high performance and its ability to also act as a reverse proxy, but at its core, it's brilliant at serving web pages.
