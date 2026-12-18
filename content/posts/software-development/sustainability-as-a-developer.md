@@ -101,11 +101,11 @@ Building with an AI agent spends tokens, and tokens are computing time and elect
 - **Don't repeat work that cannot have changed.** Running every test after every small edit spends tokens and time to learn nothing new. Run the tests the change can affect, and the full set before you publish.
 - **Keep what you learned.** Notes in a tracker and a short memory file save the next session from working it all out again.
 
-## Why I build small tools like Kepty
+## Why I'm building tools like Kepty
 
-Everything above is easy to agree with and easy to forget on a busy day. So I try to write each lesson down once, in a form that does the work for me, and keep it simple enough that using it is the easy path:
+Everything above is easy to agree with and easy to forget on a busy day. That is why I'm building small tools: each one writes a lesson down once, in a form that does the work for me, simple enough that using it is the easy path.
 
-- **[Kepty](https://qref.eknath.dev/specs/kepty/)** is how an app keeps its data across memory, storage and a remote: one request where screens would have made many, no asking when nothing can have changed, and every answer saying how far it can be trusted. Written once, it stops each new app from fetching the same data again in its own slightly wrong way.
+- **[Kepty](https://qref.eknath.dev/specs/kepty/)**, a spec today and a library I'm building now with Dhanika as its first user, is how an app keeps its data across memory, storage and a remote: one request where screens would have made many, no asking when nothing can have changed, and every answer saying how far it can be trusted. Written once, it stops each new app from fetching the same data again in its own slightly wrong way.
 - **[Tools](https://tools.eknath.dev/)** are small single-page tools: a checklist, a chart, a QR code. They run in the browser, and the data after `#` in a link stays there, so there is no server behind them either.
 
 Simple and elegant is not only about looks. Less code, fewer requests and fewer servers are also fewer things that use energy, break, and need my time to fix.
