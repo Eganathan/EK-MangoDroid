@@ -21,13 +21,15 @@ and, about 25 minutes later, one GitHub release with every file on it. No builds
 
 | File | For | Signed? |
 |---|---|---|
-| `Dhanika-1.0.0-android.apk` (7 MB) | Installing on an Android phone | Yes |
-| `Dhanika-1.0.0-google-play.aab` (9 MB) | Uploading to Google Play | Yes |
-| `Dhanika-1.0.0-iphone-unsigned.ipa` (14 MB) | A jailbroken iPhone, or signing it yourself | No |
-| `Dhanika-1.0.0-mac.dmg` (73 MB) | Mac | No |
-| `Dhanika-1.0.0-windows.msi` (73 MB) | Windows | No |
-| `Dhanika-1.0.0-linux.deb` (67 MB) | Ubuntu and Debian | No |
+| `Dhanika-android.apk` (7 MB) | Installing on an Android phone | Yes |
+| `Dhanika-google-play.aab` (9 MB) | Uploading to Google Play | Yes |
+| `Dhanika-iphone-unsigned.ipa` (14 MB) | A jailbroken iPhone, or signing it yourself | No |
+| `Dhanika-mac.dmg` (73 MB) | Mac | No |
+| `Dhanika-windows.msi` (73 MB) | Windows | No |
+| `Dhanika-linux.deb` (67 MB) | Ubuntu and Debian | No |
 | `SHA256SUMS.txt` | Checking a download is the file that was built | |
+
+The file names carry no version on purpose: the release title has it. So a link such as `https://github.com/Eganathan/Dhanika-CMP/releases/latest/download/Dhanika-mac.dmg` always reaches the newest file, and the app can link to it from its settings without changing every release.
 
 The desktop installers are large because each carries its own Java runtime, so nobody has to install Java. Signing the Apple and Windows files needs paid developer accounts, which I don't have yet. The release notes say what warning people will see and what to press.
 
@@ -138,6 +140,12 @@ On GitHub's machines, the first time, with nothing cached:
 
 The jobs run side by side, so the release is about as slow as the iPhone build. Compiling the shared Kotlin to native iPhone code in release mode is the slow part. For a public repository the minutes are free; for a private one, macOS minutes count ten times against the free allowance.
 
+## Updates
+
+What changed since the first run, newest first.
+
+- **18 December 2026: no version in the file names.** The files were `Dhanika-1.0.0-mac.dmg`; now they are `Dhanika-mac.dmg`. GitHub's `releases/latest/download/` address only works when a file has the same name in every release, and I wanted the app to offer download buttons that never go out of date. A pre-release (a tag with `-`) is not "latest", so these links start working from the first full release, `v1.0.0`.
+
 ## Use it for your app
 
 1. Copy the two files below into `.github/`, and change the names under `env` (and `:shared:` if your iPhone framework module is called something else).
@@ -243,8 +251,8 @@ jobs:
           source .github/gradle-retry.sh && gradle_retry :$ANDROID_MODULE:assembleRelease :$ANDROID_MODULE:bundleRelease
           rm "$ANDROID_KEYSTORE_FILE"
           mkdir out
-          cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-${{ needs.check.outputs.version }}-android.apk"
-          cp $ANDROID_MODULE/build/outputs/bundle/release/*-release.aab "out/$APP-${{ needs.check.outputs.version }}-google-play.aab"
+          cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-android.apk"
+          cp $ANDROID_MODULE/build/outputs/bundle/release/*-release.aab "out/$APP-google-play.aab"
       - if: env.HAS_KEY == 'true'
         uses: actions/upload-artifact@v4
         with: { name: android, path: out/* }
@@ -266,7 +274,7 @@ jobs:
             -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           mkdir -p Payload out
           cp -R build/ios/Build/Products/Release-iphoneos/*.app Payload/
-          zip -qry "out/$APP-${{ needs.check.outputs.version }}-iphone-unsigned.ipa" Payload
+          zip -qry "out/$APP-iphone-unsigned.ipa" Payload
       - uses: actions/upload-artifact@v4
         with: { name: ios, path: out/* }
 
@@ -290,7 +298,7 @@ jobs:
       - shell: bash
         run: |
           mkdir out
-          cp ${{ env.DESKTOP_MODULE }}/build/compose/binaries/main/${{ matrix.from }}/*.${{ matrix.from }} "out/$APP-${{ needs.check.outputs.version }}-${{ matrix.name }}"
+          cp ${{ env.DESKTOP_MODULE }}/build/compose/binaries/main/${{ matrix.from }}/*.${{ matrix.from }} "out/$APP-${{ matrix.name }}"
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.from }}
