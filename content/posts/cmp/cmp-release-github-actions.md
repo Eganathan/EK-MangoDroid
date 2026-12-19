@@ -35,7 +35,7 @@ The desktop installers are large because each carries its own Java runtime, so n
 
 ## The shape of the workflow
 
-Five jobs, each on the machine it needs:
+Six jobs, each on the machine it needs:
 
 | Job | Runs on | Does |
 |---|---|---|
@@ -43,6 +43,7 @@ Five jobs, each on the machine it needs:
 | android | Ubuntu | Builds the signed APK and the Play bundle |
 | ios | macOS | Builds the shared code for the iPhone, then the app with `xcodebuild` and signing turned off, and zips it into an `.ipa` |
 | desktop | macOS, Windows and Ubuntu, side by side | One installer each |
+| google-play | Ubuntu, tags only | Sends the bundle to Google Play's internal testing track (see [On to Google Play](#on-to-google-play)) |
 | release | Ubuntu, tags only | Collects every file and runs `gh release create` |
 
 The version lives in one file, `version.properties`, which Android, desktop and Xcode all read. The `check` job refuses a tag that doesn't match it, so I can't release `v1.0.1` with `1.0.0` inside the app.
@@ -160,10 +161,99 @@ On GitHub's machines, the first time, with nothing cached:
 
 The jobs run side by side, so the release is about as slow as the iPhone build. Compiling the shared Kotlin to native iPhone code in release mode is the slow part. For a public repository the minutes are free; for a private one, macOS minutes count ten times against the free allowance.
 
+## On to Google Play
+
+The bundle on the GitHub release is the file Google Play wants, so the next step was to stop uploading it by hand. One more job takes it from the Android job and sends it to Play's **internal testing** track, with its release notes. From there I promote it to closed testing and production myself, in the Play Console.
+
+**What it needs from you, once.** These are steps nobody can do for you, because each one creates or grants access:
+
+1. **Upload the first bundle by hand.** Google's API can't create an app, so the very first `.aab` goes through the Play Console (Testing → Internal testing → Create new release). That also turns on Play App Signing.
+2. **Make a service account.** In the [Google Cloud console](https://console.cloud.google.com/), enable the **Google Play Android Developer API**, create a service account (it needs no Cloud roles), and download a **JSON** key for it. That file is a password.
+3. **Give it rights in Play.** Play Console → Users and permissions → Invite new users → the service account's email → your app → **Release to testing tracks**. Google can take up to a day before it accepts the key.
+4. **Give the key to GitHub,** in the same `release` environment as the signing key, then delete the file:
+
+```bash
+gh secret set PLAY_SERVICE_ACCOUNT_JSON --env release -R owner/repo < service-account.json
+```
+
+**The job.** It runs only for a tag, and only warns when the secret isn't there, so a fork or a fresh clone still releases everything else:
+
+```yaml
+google-play:
+  needs: [check, android]
+  if: github.ref_type == 'tag'
+  runs-on: ubuntu-latest
+  environment: release
+  env:
+    HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+  steps:
+    - if: env.HAS_PLAY != 'true'
+      run: echo "::warning::No PLAY_SERVICE_ACCOUNT_JSON in the secrets, so nothing was sent to Google Play"
+    - if: env.HAS_PLAY == 'true'
+      uses: actions/checkout@v4
+    - if: env.HAS_PLAY == 'true'
+      uses: actions/download-artifact@v4
+      with: { name: android, path: out }
+    - if: env.HAS_PLAY == 'true'
+      uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+      with:
+        serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        packageName: dev.eknath.dhanika
+        releaseFiles: out/${{ env.APP }}-google-play.aab
+        track: internal
+        status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+        whatsNewDirectory: distribution/whatsnew
+```
+
+The action is someone else's code that sees the Play key, so it's pinned to a commit, not to a tag that could move.
+
+Three things made it work without surprises:
+
+- **The version code goes up by itself.** Play refuses a version code it has already seen, and the one in `version.properties` only changed when I remembered. Now Gradle takes the run number when CI passes it, and the file otherwise:
+
+```kotlin
+versionCode = (providers.gradleProperty("versionCode").orNull
+    ?: appVersion.getProperty("CURRENT_PROJECT_VERSION")).toInt()
+```
+
+```bash
+./gradlew :androidApp:bundleRelease -PversionCode=${{ github.run_number }}
+```
+
+- **Release notes live in the repository.** `distribution/whatsnew/whatsnew-en-US` holds what's new, 500 characters at most, one file per language. The upload sends it to Play, and the GitHub release shows the same text at the top and attaches it as `Dhanika-whats-new.txt`, with the language tags Play asks for when I paste it by hand.
+- **Drafts first.** Google only accepts a release as a `draft` until the app has passed its first review, so that's the default. A draft also means nothing reaches testers until I press **Roll out**.
+
+**The debug-symbols warning.** The first bundle I uploaded got: "This App Bundle contains native code, and you've not uploaded debug symbols." Dhanika has no C code of its own, but the database library bundles SQLite as native code. Play reads the symbols from the bundle if the build puts them there:
+
+```kotlin
+buildTypes {
+    release {
+        ndk.debugSymbolLevel = "SYMBOL_TABLE"
+    }
+}
+```
+
+On my Mac nothing changed. The build needs the Android NDK to extract the symbols, and without it it leaves them out without a word. GitHub's Ubuntu machines have the NDK, so the release job now checks the bundle and stops if they're missing:
+
+```bash
+unzip -l "out/$APP-google-play.aab" | grep -q 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/' \
+  || { echo "::error::The bundle has no native debug symbols. Is the NDK installed on the runner?"; exit 1; }
+```
+
+**What surprised me in the Play Console,** outside the pipeline:
+
+- **The phone's own screenshots were too tall.** A 1080 × 2400 screenshot is longer than the 2:1 Play allows. I put each one in a 1080 × 1920 frame with a caption, with a short script, instead of cropping the app.
+- **A privacy policy is required even when you collect nothing,** and for Data safety, Google counts data as "collected" as soon as it leaves the device, even to the user's own Google Sheet.
+- **Bank SMS are off limits.** Reading them needs the SMS permission, which Play only allows to the phone's default SMS app, and getting the same data another way, such as from notifications, is not allowed either.
+- **New personal developer accounts need a closed test** with at least 12 testers for 14 days in a row before production.
+
+**Status:** the first bundle went to Play by hand on 19 December 2026, and is on internal testing. The CI upload hasn't run yet; I'll update this section after the first tag that goes through it.
+
 ## Updates
 
 What changed since the first run, newest first.
 
+- **19 December 2026: on to Google Play.** A job sends the bundle to Play's internal testing track, the version code comes from the run number, release notes live in the repository, and the bundle carries the native debug symbols. See [On to Google Play](#on-to-google-play).
 - **18 December 2026: a section on the key.** How to make it once and never lose it: the upload key and the app signing key, where to keep them, and the SHA-1 that Google Sign-In and Firebase need from both.
 - **18 December 2026: no version in the file names.** The files were `Dhanika-1.0.0-mac.dmg`; now they are `Dhanika-mac.dmg`. GitHub's `releases/latest/download/` address only works when a file has the same name in every release, and I wanted the app to offer download buttons that never go out of date. A pre-release (a tag with `-`) is not "latest", so these links start working from the first full release, `v1.0.0`.
 
@@ -174,6 +264,7 @@ What changed since the first run, newest first.
 3. Make a key, and put the four secrets in a `release` environment that only `v*` tags may use.
 4. Write a `RELEASES.md`, which becomes the release text.
 5. Run `actionlint`, push, and push a `v1.0.0-rc.1` tag.
+6. For Google Play: upload the first bundle by hand, then add the service account's key as `PLAY_SERVICE_ACCOUNT_JSON` ([On to Google Play](#on-to-google-play)).
 
 The [Compose Multiplatform](https://qref.eknath.dev/skills/compose-multiplatform/) skill goes through these with a check at each step.
 
@@ -199,6 +290,8 @@ gradle_retry() {
 # A tag with a "-" in it, such as v1.0.0-rc.1, makes a pre-release. Change the names under "env" for your project.
 # Secrets, in the environment "release" that only v* tags may use:
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   PLAY_SERVICE_ACCOUNT_JSON (optional): sends the bundle to Google Play's internal testing track
+# The Android version code is the run number. Release notes for the stores: distribution/whatsnew/whatsnew-<language>.
 name: Release
 
 on:
@@ -269,14 +362,45 @@ jobs:
         run: |
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
-          source .github/gradle-retry.sh && gradle_retry :$ANDROID_MODULE:assembleRelease :$ANDROID_MODULE:bundleRelease
+          source .github/gradle-retry.sh && gradle_retry :$ANDROID_MODULE:assembleRelease :$ANDROID_MODULE:bundleRelease -PversionCode=${{ github.run_number }}
           rm "$ANDROID_KEYSTORE_FILE"
           mkdir out
           cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-android.apk"
           cp $ANDROID_MODULE/build/outputs/bundle/release/*-release.aab "out/$APP-google-play.aab"
+          # Play reads the native symbols from the bundle (ndk.debugSymbolLevel); without an NDK they are left out silently.
+          unzip -l "out/$APP-google-play.aab" | grep -q 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/' \
+            || { echo "::error::The bundle has no native debug symbols. Is the NDK installed on the runner?"; exit 1; }
       - if: env.HAS_KEY == 'true'
         uses: actions/upload-artifact@v4
         with: { name: android, path: out/* }
+
+  # Google's API can't create an app: upload the first bundle by hand in the Play Console, then this sends every one after.
+  google-play:
+    needs: [check, android]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 15
+    env:
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - if: env.HAS_PLAY != 'true'
+        run: echo "::warning::No PLAY_SERVICE_ACCOUNT_JSON in the secrets, so nothing was sent to Google Play"
+      - if: env.HAS_PLAY == 'true'
+        uses: actions/checkout@v4
+      - if: env.HAS_PLAY == 'true'
+        uses: actions/download-artifact@v4
+        with: { name: android, path: out }
+      - if: env.HAS_PLAY == 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.example.yourapp
+          releaseFiles: out/${{ env.APP }}-google-play.aab
+          releaseName: ${{ needs.check.outputs.version }} (${{ github.run_number }})
+          track: internal
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+          whatsNewDirectory: distribution/whatsnew
 
   ios:
     needs: check
@@ -335,13 +459,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
-      - name: One release with every file, and the notes from RELEASES.md
+      - name: One release with every file, what's new, and the notes from RELEASES.md
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          for file in distribution/whatsnew/whatsnew-*; do
+            lang=${file##*whatsnew-}
+            printf '<%s>\n%s\n</%s>\n' "$lang" "$(cat "$file")" "$lang"
+          done > "out/$APP-whats-new.txt"
+          { echo "## What's new"; echo; cat distribution/whatsnew/whatsnew-en-US; echo; cat RELEASES.md; } > notes.md
           ls -l out
           (cd out && sha256sum * > SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" out/* --title "$APP ${{ needs.check.outputs.version }}" --notes-file RELEASES.md --verify-tag $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
+          gh release create "$GITHUB_REF_NAME" out/* --title "$APP ${{ needs.check.outputs.version }}" --notes-file notes.md --verify-tag $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
 ```
 
-The stores come next. Until they approve the app, this is how people get it, and every release from now on is one command.
+Every release from now on is one command: the files on GitHub for everyone, and the bundle on Google Play's internal testing track, waiting for me to roll it out.
