@@ -216,7 +216,7 @@ google-play:
         serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         packageName: dev.eknath.dhanika
         releaseFiles: out/${{ env.APP }}-google-play.aab
-        track: internal
+        tracks: internal
         status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
         whatsNewDirectory: distribution/whatsnew
 ```
@@ -263,12 +263,13 @@ The fix would be to name an NDK version in the build (`ndkVersion`) and install 
 - **Bank SMS are off limits.** Reading them needs the SMS permission, which Play only allows to the phone's default SMS app, and getting the same data another way, such as from notifications, is not allowed either.
 - **New personal developer accounts need a closed test** with at least 12 testers for 14 days in a row before production.
 
-**Status:** the first bundle went to Play by hand on 19 December 2026, and is on internal testing. The CI upload hasn't run yet; I'll update this section after the first tag that goes through it.
+**Status:** it works. The first bundle went to Play by hand on 19 December 2026. The same day, the `v1.0.0` tag built every file, made the GitHub release, and sent the bundle to internal testing as a draft with version code 5, in about 25 minutes and without my touching the Play Console. The action warned that `track` is being replaced by `tracks`, so the job uses `tracks`.
 
 ## Updates
 
 What changed since the first run, newest first.
 
+- **19 December 2026: the first upload from CI worked.** `v1.0.0` went to Play's internal testing by itself.
 - **19 December 2026: on to Google Play.** A job sends the bundle to Play's internal testing track, the version code comes from the run number, release notes live in the repository. The native debug symbols Play asks for are left out for now: they need an exact NDK version. See [On to Google Play](#on-to-google-play).
 - **18 December 2026: a section on the key.** How to make it once and never lose it: the upload key and the app signing key, where to keep them, and the SHA-1 that Google Sign-In and Firebase need from both.
 - **18 December 2026: no version in the file names.** The files were `Dhanika-1.0.0-mac.dmg`; now they are `Dhanika-mac.dmg`. GitHub's `releases/latest/download/` address only works when a file has the same name in every release, and I wanted the app to offer download buttons that never go out of date. A pre-release (a tag with `-`) is not "latest", so these links start working from the first full release, `v1.0.0`.
@@ -411,7 +412,7 @@ jobs:
           packageName: com.example.yourapp
           releaseFiles: out/${{ env.APP }}-google-play.aab
           releaseName: ${{ needs.check.outputs.version }} (${{ github.run_number }})
-          track: internal
+          tracks: internal
           status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
           whatsNewDirectory: distribution/whatsnew
 
