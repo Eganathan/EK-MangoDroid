@@ -165,16 +165,32 @@ The jobs run side by side, so the release is about as slow as the iPhone build. 
 
 The bundle on the GitHub release is the file Google Play wants, so the next step was to stop uploading it by hand. One more job takes it from the Android job and sends it to Play's **internal testing** track, with its release notes. From there I promote it to closed testing and production myself, in the Play Console.
 
-**What it needs from you, once.** These are steps nobody can do for you, because each one creates or grants access:
+**What it needs from you, once.** Nobody can do these for you, because each one creates a key or grants access. It took me a few rounds of "and now what?", so here is every click.
 
-1. **Upload the first bundle by hand.** Google's API can't create an app, so the very first `.aab` goes through the Play Console (Testing → Internal testing → Create new release). That also turns on Play App Signing.
-2. **Make a service account.** In the [Google Cloud console](https://console.cloud.google.com/), enable the **Google Play Android Developer API**, create a service account (it needs no Cloud roles), and download a **JSON** key for it. That file is a password.
-3. **Give it rights in Play.** Play Console → Users and permissions → Invite new users → the service account's email → your app → **Release to testing tracks**. Google can take up to a day before it accepts the key.
-4. **Give the key to GitHub,** in the same `release` environment as the signing key, then delete the file:
+**1. Upload the first bundle by hand.** Google's API can't create an app, so the very first `.aab` goes through the Play Console: **Testing → Internal testing → Create new release**, upload `Dhanika-google-play.aab` from the GitHub release, and save. That also turns on Play App Signing. Every bundle after it can come from CI.
+
+**2. Turn on the API.** In the [Google Cloud console](https://console.cloud.google.com/), pick a project or create one (any name; mine is just for this), then **APIs & Services → Library**, search for **Google Play Android Developer API**, and press **Enable**.
+
+**3. Make a service account,** the robot user that CI signs in as. In the same project:
+
+1. **APIs & Services → Credentials → + Create credentials → Service account.** Not *API key* and not *OAuth client ID*: those are for other things, and Play won't accept them.
+2. **Name** it, for example `app-playstore-api`, and press **Create and continue**.
+3. **Permissions:** leave it empty. It needs no Cloud roles; its rights come from the Play Console in step 5. Press **Continue**, then **Done**.
+4. Copy its **email**, which looks like `app-playstore-api@your-project.iam.gserviceaccount.com`. You need it in step 5.
+
+**4. Download its key.** Click the service account in the list, open the **Keys** tab, then **Add key → Create new key → JSON → Create**. A `.json` file lands in Downloads. It's a password for your Play account: don't commit it, don't paste it into a chat, and don't leave it lying around. If Google says key creation is disabled by an organisation policy, you're in a Google Workspace organisation and its admin has to allow it; a personal account doesn't have this.
+
+**5. Give it rights in Play.** Play Console → **Users and permissions → Invite new users** → paste the service account's email → **App permissions → Add app** → your app → tick **Release to testing tracks** (and **Release apps to production** only if CI should ever do that) → **Invite user**. Google can take up to a day before it accepts the key, so do this step early.
+
+**6. Give the key to GitHub, then delete the file.** Put it in the same `release` environment as the signing key, so only tags can use it. The file goes straight from disk to GitHub, without being shown or typed anywhere:
 
 ```bash
-gh secret set PLAY_SERVICE_ACCOUNT_JSON --env release -R owner/repo < service-account.json
+gh secret set PLAY_SERVICE_ACCOUNT_JSON --env release -R owner/repo < ~/Downloads/your-project-1234abcd.json \
+  && rm ~/Downloads/your-project-1234abcd.json
+gh secret list --env release -R owner/repo   # the name is there; the value can never be read back
 ```
+
+GitHub now keeps the only copy. If it's ever lost or leaks, make a new key for the same service account (step 4), set the secret again, and delete the old key in the Keys tab. More about `gh secret` and environments is in the [GitHub CLI](https://qref.eknath.dev/tools/github-cli/) cheatsheet.
 
 **The job.** It runs only for a tag, and only warns when the secret isn't there, so a fork or a fresh clone still releases everything else:
 
