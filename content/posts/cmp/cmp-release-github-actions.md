@@ -239,22 +239,22 @@ versionCode = (providers.gradleProperty("versionCode").orNull
 - **Release notes live in the repository.** `distribution/whatsnew/whatsnew-en-US` holds what's new, 500 characters at most, one file per language. The upload sends it to Play, and the GitHub release shows the same text at the top and attaches it as `Dhanika-whats-new.txt`, with the language tags Play asks for when I paste it by hand.
 - **Drafts first.** Google only accepts a release as a `draft` until the app has passed its first review, so that's the default. A draft also means nothing reaches testers until I press **Roll out**.
 
-**The debug-symbols warning.** The first bundle I uploaded got: "This App Bundle contains native code, and you've not uploaded debug symbols." Dhanika has no C code of its own, but the database library bundles SQLite as native code. Play reads the symbols from the bundle if the build puts them there:
+**The debug-symbols warning, and why I left it.** The first bundle I uploaded got: "This App Bundle contains native code, and you've not uploaded debug symbols." Dhanika has no C code of its own, but two libraries bring some: SQLite, which the database library bundles (about 1.2 MB per phone type), and a 10 KB piece of Compose. With the symbols, a crash inside SQLite would show function names in Play's crash reports instead of bare addresses.
 
-```kotlin
-buildTypes {
-    release {
-        ndk.debugSymbolLevel = "SYMBOL_TABLE"
-    }
-}
+Asking for them is one line, `ndk.debugSymbolLevel = "SYMBOL_TABLE"` in the release build type. Getting them is not. The build needs the Android NDK to extract them, and not just any NDK: the exact version that this version of the Android Gradle plugin expects. Without it, the build doesn't fail. It prints this and carries on:
+
+```text
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libsqliteJni.so.
 ```
 
-On my Mac nothing changed. The build needs the Android NDK to extract the symbols, and without it it leaves them out without a word. GitHub's Ubuntu machines have the NDK, so the release job now checks the bundle and stops if they're missing:
+I had assumed GitHub's Ubuntu machines would have it. They have NDKs, but not that version. Because I had added a check that the bundle really contains the symbols, the release stopped there instead of shipping a bundle that only looked fixed:
 
 ```bash
 unzip -l "out/$APP-google-play.aab" | grep -q 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/' \
-  || { echo "::error::The bundle has no native debug symbols. Is the NDK installed on the runner?"; exit 1; }
+  || { echo "::error::The bundle has no native debug symbols."; exit 1; }
 ```
+
+The fix would be to name an NDK version in the build (`ndkVersion`) and install exactly that one in the workflow. But the warning is only a recommendation, native crashes in SQLite are rare, and it would add a large download to every release. So for 1.0.0 I left the symbols out, and I'll come back to it when crash reports need it. The lesson stays: when a build step can quietly do nothing, check its output.
 
 **What surprised me in the Play Console,** outside the pipeline:
 
@@ -269,7 +269,7 @@ unzip -l "out/$APP-google-play.aab" | grep -q 'BUNDLE-METADATA/com.android.tools
 
 What changed since the first run, newest first.
 
-- **19 December 2026: on to Google Play.** A job sends the bundle to Play's internal testing track, the version code comes from the run number, release notes live in the repository, and the bundle carries the native debug symbols. See [On to Google Play](#on-to-google-play).
+- **19 December 2026: on to Google Play.** A job sends the bundle to Play's internal testing track, the version code comes from the run number, release notes live in the repository. The native debug symbols Play asks for are left out for now: they need an exact NDK version. See [On to Google Play](#on-to-google-play).
 - **18 December 2026: a section on the key.** How to make it once and never lose it: the upload key and the app signing key, where to keep them, and the SHA-1 that Google Sign-In and Firebase need from both.
 - **18 December 2026: no version in the file names.** The files were `Dhanika-1.0.0-mac.dmg`; now they are `Dhanika-mac.dmg`. GitHub's `releases/latest/download/` address only works when a file has the same name in every release, and I wanted the app to offer download buttons that never go out of date. A pre-release (a tag with `-`) is not "latest", so these links start working from the first full release, `v1.0.0`.
 
@@ -383,9 +383,6 @@ jobs:
           mkdir out
           cp $ANDROID_MODULE/build/outputs/apk/release/*-release.apk "out/$APP-android.apk"
           cp $ANDROID_MODULE/build/outputs/bundle/release/*-release.aab "out/$APP-google-play.aab"
-          # Play reads the native symbols from the bundle (ndk.debugSymbolLevel); without an NDK they are left out silently.
-          unzip -l "out/$APP-google-play.aab" | grep -q 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/' \
-            || { echo "::error::The bundle has no native debug symbols. Is the NDK installed on the runner?"; exit 1; }
       - if: env.HAS_KEY == 'true'
         uses: actions/upload-artifact@v4
         with: { name: android, path: out/* }
