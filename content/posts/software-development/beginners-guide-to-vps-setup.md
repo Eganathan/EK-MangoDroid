@@ -1,38 +1,145 @@
 ---
 title: "A Beginner's Guide to Your First Hour on a Linux VPS"
 date: 2025-09-13T11:00:00+05:30
+lastmod: 2026-12-20T18:00:00+05:30
 draft: false
-tags: ["vps", "linux", "server", "beginner", "security", "ubuntu", "debian", "nginx", "ssl"]
+tags: ["vps", "nat-vps", "linux", "server", "beginner", "security", "ubuntu", "debian", "nginx", "ssl"]
 categories: ["linux"]
 ---
 
+> **Updated 2026-12-20:** This guide was revised after I bought a real
+> **$18/year NAT VPS** (2 GB RAM) as a testing and learning box, pointed
+> `vps.eknath.dev` at it, and worked through the setup myself. The original
+> version assumed a classic VPS with its own IP address. That path is still
+> here, but it is now clearly labelled **Classic VPS**, and the cheaper
+> **NAT VPS** path — shared IP, forwarded ports, provider-handled HTTPS —
+> is explained alongside it. Follow the labels for the kind of server you
+> actually bought.
+
 Congratulations on your new Virtual Private Server (VPS)! This is your own private space on the internet, a blank canvas ready for your projects. That freedom can also be a bit intimidating. What should you do first?
 
-This guide is designed for the absolute beginner. We will walk through the first essential steps to secure your server, get it ready for projects, and host your first website securely with Nginx and a free SSL certificate.
+This guide is designed for the absolute beginner. We will walk through choosing a plan, the first essential steps to secure your server, getting a domain pointing at it, and proving the whole chain works — *before* you install anything personal like your real app or database. The first hour is about the floor, not the furniture.
+
+## 0. Choosing a Provider and Plan
+
+### Classic VPS vs NAT VPS
+
+A **classic VPS** gives you your own public IPv4 address. Anything can connect to any port on your server, and you are responsible for everything: firewall, web server, HTTPS certificates, all of it. Providers like Hetzner, Vultr and DigitalOcean sell these from about $4–6/month.
+
+A **NAT VPS** is the budget trick that makes $1/month and even $7–18/**year** servers possible. A dedicated IPv4 address is now one of the most expensive parts of a small server, so NAT providers share one public IPv4 between many customers and give you:
+
+- **A block of forwarded ports** (often 20 TCP/UDP ports) on that shared IP. One of them is forwarded to your SSH port.
+- **80/443 domain routing**: you register a domain in their panel, point DNS at their routing IP, and they forward web traffic for your domain to a port inside your server (commonly `3000`), with a free Let's Encrypt certificate handled for you — this is called **Auto-TLS**.
+- **A routed IPv6 block** (often a `/80`), so you have plenty of IPv6 addresses even though IPv4 is shared.
+- **No outbound mail ports**: ports 25/465/587 are blocked, and the shared IP's reputation is shared too. Never run a mail server on a NAT VPS. Use your web host, Cloudflare Email Routing, or a proper mail provider for email.
+- Usually an **LXC container** rather than a full virtual machine (KVM). LXC shares the host's Linux kernel, so you cannot run a custom kernel or Windows, and some low-level things (certain firewall rules, Docker in some setups) may behave differently. For web apps, APIs, cron jobs and learning Linux, that is fine. KVM NAT plans exist too if you need your own kernel.
+
+Typical NAT pricing at the time of writing: about **$1/month for 512 MB RAM**, **$7/year for 512 MB**, **$12/year for 1 GB**, and **$18/year for 2 GB**. Compare that with a cloud platform like Cloud Run, which is priced for spiky traffic — a small always-on personal backend with a database beside it can quietly become $20–50/month there. A tiny rented box is the old-style answer: rent a small room, not a hotel with a concierge.
+
+The trade-off is honest: a tiny provider, a shared IP, no mail, and support that is mostly you. That is acceptable for a learning box and personal projects — as long as nothing precious lives *only* on that server. Keep your code and backups elsewhere (git, your laptop, another storage), and treat the box as replaceable.
+
+### How much RAM do you need?
+
+- **512 MB** — a VPN, a bot, a static site, learning SSH. Tight for anything with a database.
+- **1 GB** — workable if you are disciplined: one small app (Node, Python, Go, or a tuned Kotlin/Ktor service), SQLite, no heavy extras. Docker works, but keep containers lean.
+- **2 GB** — the comfortable learning size, and what I bought. Room for a JVM app, a small PostgreSQL, Docker, monitoring and mistakes. If the difference is $6/year, buy the headroom; you will spend your time learning Linux instead of fighting out-of-memory kills.
+
+### Debian, Ubuntu, or Alpine?
+
+Pick **Debian** for the host operating system.
+
+- **Alpine** is tiny and wonderful *inside Docker images*, but it uses musl libc instead of glibc, and OpenRC instead of systemd. JVMs, native libraries and random binaries you download tend to assume glibc, and almost every tutorial assumes `apt` and systemd. On Alpine you would be learning Alpine's exceptions instead of Linux.
+- **Ubuntu** is Debian with Canonical's opinions added: snaps, more background services, a heavier base. It is fine, but on a 1–2 GB box its extra overhead is memory you would rather give your app.
+- **Debian** is lean, calm, and boring in the best way. A minimal install uses roughly **1–1.5 GB of disk** and about **80–150 MB of RAM** at idle — it will not "eat" your small server. Your services will be the real memory users, not the OS. And everything you learn (`apt`, systemd, `ufw`, `fail2ban`) transfers to Ubuntu and most other servers you will ever touch.
+
+Use Alpine inside containers where small and immutable is the point; use Debian as the floor underneath.
 
 ## 1. Your First Login: The Root User
 
-Your hosting provider will give you an IP address (e.g., `123.45.67.89`) and a password for the `root` user. The `root` user is the super-administrator with unlimited power. It's powerful, but also risky to use for everyday tasks.
+What your provider gives you depends on the kind of server:
+
+- **Classic VPS:** an IP address (e.g. `123.45.67.89`) and a root password, or your SSH key installed.
+- **NAT VPS:** no IP of your own. The panel shows a **shared IP** and a **forwarded SSH port**. SSH goes through that port; your domain (later) is only for web traffic on 80/443, not for SSH.
+
+The `root` user is the super-administrator with unlimited power. It's powerful, but also risky to use for everyday tasks. We will use it briefly, then stop.
 
 ### Step 1: Connect to the Server
-Open a terminal on your computer and connect to your server using the `ssh` command.
+
+Classic VPS:
 
 ```bash
 ssh root@YOUR_SERVER_IP
 ```
 
+NAT VPS (use the shared IP and SSH port from your provider's panel):
+
+```bash
+ssh -p YOUR_SSH_PORT root@SHARED_IP
+```
+
+The first time, SSH will ask you to confirm the server's fingerprint. Type `yes`. If the panel shows a ready-made SSH command, copy that — it already has the right port.
+
 ### Step 2: Change the Root Password
-If your provider gave you a temporary password, your first action should be to change it to something strong and unique.
+
+If your provider gave you a temporary password, change it to something strong and unique. You will disable password login soon, but until then this password is a real door.
 
 ```bash
 passwd
 ```
 
-## 2. Create Your Own User Account
+## 2. Set Up SSH Keys (Do This Before Anything Else)
+
+Passwords can be guessed and brute-forced; SSH keys effectively cannot. This used to be a "next step" in this guide. It is now step one, because on a shared-IP NAT server your SSH port is visible to the whole internet, just like everyone else's.
+
+### Step 1: Generate a Key on Your Own Computer
+
+Run this on your laptop, **not** on the server:
+
+```bash
+ssh-keygen -t ed25519 -C "your-email@example.com"
+```
+
+Accept the default location (`~/.ssh/id_ed25519`) and set a passphrase if you like. This creates a private key (never share it, never copy it to the server) and a public key (`~/.ssh/id_ed25519.pub`, safe to share).
+
+### Step 2: Copy the Public Key to the Server
+
+Classic VPS:
+
+```bash
+ssh-copy-id root@YOUR_SERVER_IP
+```
+
+NAT VPS:
+
+```bash
+ssh-copy-id -p YOUR_SSH_PORT root@SHARED_IP
+```
+
+Enter the root password one last time. This appends your public key to `~/.ssh/authorized_keys` on the server.
+
+### Step 3: Test Key Login in a Second Session
+
+> **Lockout warning:** Do not disable password login until key login is proven. Keep your current session open, open a **new terminal window**, and connect again. If the new session logs you in without asking for the server password (a key passphrase prompt is fine), keys work. If anything goes wrong, your first session is still open to fix it.
+
+### Step 4 (Optional but Lovely): An SSH Config Shortcut
+
+So you never type the port and shared IP again, add this to `~/.ssh/config` on your laptop:
+
+```text
+Host vps
+    HostName SHARED_IP
+    Port YOUR_SSH_PORT
+    User root
+```
+
+Now `ssh vps` just works. We will change `User` to your own user in the next section.
+
+## 3. Create Your Own User Account
 
 This is the single most important security step. We will create a standard user account and give it administrative privileges using the `sudo` command.
 
 ### Step 1: Create the New User
+
 Replace `devuser` with a username you like.
 
 ```bash
@@ -40,26 +147,35 @@ adduser devuser
 ```
 
 ### Step 2: Grant Administrative Privileges
+
 Add your new user to the `sudo` group, which allows it to run commands as the administrator.
 
 ```bash
 usermod -aG sudo devuser
 ```
 
-### Step 3: Log in as Your New User
-Log out of the root account (`exit`) and log back in with your new credentials.
+### Step 3: Give Your User the SSH Key Too
+
+Still as root, copy the authorized keys to your new user so key login works for them as well:
 
 ```bash
-ssh devuser@YOUR_SERVER_IP
+mkdir -p /home/devuser/.ssh
+cp ~/.ssh/authorized_keys /home/devuser/.ssh/
+chown -R devuser:devuser /home/devuser/.ssh
+chmod 700 /home/devuser/.ssh
+chmod 600 /home/devuser/.ssh/authorized_keys
 ```
+
+### Step 4: Log In as Your New User
+
+Open a new terminal and log in as the new user (classic: `ssh devuser@YOUR_SERVER_IP`; NAT: `ssh -p YOUR_SSH_PORT devuser@SHARED_IP`). Confirm `sudo whoami` prints `root`. Update the `User` line in your `~/.ssh/config` to `devuser`.
 
 From now on, you should **always** log in with this user.
 
-## 3. Update System and Install Essential Tools
-
-Now that you are logged in as your new `sudo` user, the first actions are to update the server and install some essential tools.
+## 4. Update the System and Install Essential Tools
 
 ### Step 1: Update the System
+
 This command downloads the latest list of available software (`update`) and then installs those updates (`upgrade`).
 
 ```bash
@@ -67,16 +183,27 @@ sudo apt update && sudo apt upgrade -y
 ```
 
 ### Step 2: Install Basic Tools
-Next, install a few common and useful tools.
 
 ```bash
-sudo apt install curl git vim htop unzip nginx -y
+sudo apt install curl git vim htop unzip -y
 ```
-We include **Nginx** here as it is a lightweight, high-performance web server we will configure later.
 
-## 4. Set Your Timezone
+Notice there is no web server here yet. On a NAT VPS, your provider's reverse proxy already handles incoming web traffic, and your app will listen on an internal port — you may never need Nginx. On a classic VPS we will install Nginx in the classic-path section near the end.
 
-Correct server time is important for logs and many applications. Find your timezone from the list and set it.
+### Step 3: Automatic Security Updates
+
+So the box patches itself even when you forget it exists:
+
+```bash
+sudo apt install unattended-upgrades -y
+sudo dpkg-reconfigure -plow unattended-upgrades
+```
+
+Choose "Yes". This installs security updates automatically; it does not reboot the server on its own by default.
+
+### Step 4: Set Your Timezone and Hostname
+
+Correct server time is important for logs. And a hostname makes prompts and logs recognisable.
 
 ```bash
 # Find your timezone (press 'q' to quit the list)
@@ -84,77 +211,141 @@ timedatectl list-timezones
 
 # Set your timezone (replace with your own)
 sudo timedatectl set-timezone Asia/Kolkata
+
+# Name the box after its job
+sudo hostnamectl set-hostname vps
 ```
 
-## 5. Basic Firewall Setup
+## 5. Harden SSH: Disable Password and Root Login
 
-A firewall is a digital security guard. We will use `ufw` (Uncomplicated Firewall) to block unwanted traffic.
+Only do this after **both** of these are true: key login works for your new user in a fresh session, and `sudo` works for that user. Keep one working session open the whole time.
 
-### Step 1: Allow Essential Traffic
-**This is critical:** You must allow SSH traffic, otherwise the firewall will lock you out. We will also allow Nginx traffic.
+Create a small override file instead of editing the main config:
 
 ```bash
+sudo nano /etc/ssh/sshd_config.d/hardening.conf
+```
+
+```text
+PasswordAuthentication no
+PermitRootLogin no
+PubkeyAuthentication yes
+```
+
+Then validate the config and restart SSH (on Debian the service is called `ssh`):
+
+```bash
+sudo sshd -t
+sudo systemctl restart ssh
+```
+
+Now open yet another new terminal and confirm `ssh vps` (or your full command) still logs you in as your user. Only then close the old sessions. If the new login fails, your still-open session can remove the hardening file and restart SSH again — that is why we never close the last working session first.
+
+## 6. Firewall, fail2ban, Swap, and Logs
+
+### Firewall
+
+**Classic VPS:** use `ufw` (Uncomplicated Firewall). Allow SSH *before* enabling it, or you will lock yourself out:
+
+```bash
+sudo apt install ufw -y
 sudo ufw allow OpenSSH
-sudo ufw allow 'Nginx Full'
-```
-'Nginx Full' allows traffic on both HTTP (port 80) and HTTPS (port 443).
-
-### Step 2: Enable the Firewall
-Now, turn the firewall on.
-
-```bash
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
 sudo ufw enable
+sudo ufw status
 ```
 
-## 6. Host a Website with Nginx
+**NAT VPS:** be careful. Your forwarded ports *are* your firewall — nothing reaches your container except the ports the provider forwards and the domains you register. Inside an LXC container, `ufw`/iptables may not work at all, or may behave unexpectedly. Do not fight it, and never add a rule that could block your only SSH path. The real rules are: only register domains you mean to expose, only run services on forwarded ports that you mean to expose, and keep SSH key-only.
 
-Now we will configure Nginx to serve a website for a domain you own. 
+### fail2ban
 
-### Step 0: Point Your Domain to the Server (DNS)
-Before Nginx can work, you have to tell the internet that your domain should point to your server's IP address. You do this at your **domain registrar** (the company where you bought your domain, like GoDaddy, Namecheap, Google Domains, etc.).
-
-1.  Log in to your domain registrar's website.
-2.  Find the DNS management page for your domain.
-3.  You need to create two **'A' records**:
-    -   **Record 1 (Root Domain):**
-        -   **Type:** `A`
-        -   **Host/Name:** `@` (this symbol represents the root domain itself)
-        -   **Value/Points to:** Your server's IP address (e.g., `123.45.67.89`)
-        -   **TTL (Time to Live):** Leave as default (often 1 hour).
-    -   **Record 2 (www subdomain):**
-        -   **Type:** `A`
-        -   **Host/Name:** `www`
-        -   **Value/Points to:** Your server's IP address (the same one)
-        -   **TTL:** Leave as default.
-
-DNS changes can take anywhere from a few minutes to a few hours to update across the internet.
-
-### Step 1: Create a Directory for Your Site
-We'll store our website's files in the `/var/www` directory.
+`fail2ban` watches login logs and temporarily bans IPs that keep failing. With password login disabled it matters less, but it still quiets brute-force noise:
 
 ```bash
-# Create a directory for your domain
+sudo apt install fail2ban -y
+sudo systemctl enable --now fail2ban
+```
+
+On a NAT VPS, check what source IP your SSH log actually sees. If all connections appear to come from the provider's proxy address, a ban could block everyone including you — in that case, skip fail2ban; key-only login is already doing the real work.
+
+### A Small Swap File
+
+On 1–2 GB of RAM, a swap file turns an out-of-memory crash into a slow moment instead. (Skip this if your provider forbids swap or the command fails inside LXC — some containers cannot create swap, and that is not your fault.)
+
+```bash
+sudo fallocate -l 1G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+### Cap the Logs
+
+On a small disk, unbounded logs are how servers die quietly. Limit the systemd journal:
+
+```bash
+sudo mkdir -p /etc/systemd/journald.conf.d
+echo -e "[Journal]\nSystemMaxUse=200M" | sudo tee /etc/systemd/journald.conf.d/size.conf
+sudo systemctl restart systemd-journald
+```
+
+### Take a Snapshot
+
+If your provider offers snapshots, take one now — a clean, hardened, empty box. That is your reset button while learning. Name it something like `hardened-clean`.
+
+## 7. Point a Domain at the Server (DNS)
+
+Use a **subdomain** for the box, e.g. `vps.your-domain.com` (mine is `vps.eknath.dev`). That keeps your main website and email exactly where they are.
+
+> **Do not touch MX records.** MX records control where your domain's email is delivered. Adding one `A` record for a subdomain is safe; changing MX can silently break `mail@your-domain.com` forwarding. Add only what this section says.
+
+Where you edit DNS depends on your setup: your registrar, Cloudflare, or — as in my case — your existing web host's panel. The record is the same everywhere:
+
+- **NAT VPS:** in the provider panel, register the subdomain and note the **routing IP** and **internal port** they give you (mine was internal target `127.0.0.1:3000`). Then add an `A` record: name `vps`, value = the provider's routing IP, TTL as low as offered (300 if available). Their reverse proxy reads the domain name, forwards to your internal port, and issues the Let's Encrypt certificate for you. **No Certbot, no Nginx needed for this path.**
+- **Classic VPS:** add an `A` record: name `vps` (or `@` and `www` for a main site), value = your server's own IP.
+
+Two common slips: entering the name as `vps.your-domain.com` in a panel that already appends the domain (creating `vps.your-domain.com.your-domain.com`), and — on Cloudflare — leaving the orange-cloud proxy on, which can fight the NAT provider's certificate routing. If you use Cloudflare for a NAT domain, set that record to **DNS only** (grey cloud), at least until everything works.
+
+### Verify DNS Like an Agent Would
+
+Propagation takes minutes on Cloudflare and sometimes 15–60 minutes (occasionally longer) through a web host panel. Instead of guessing, check with a tool that queries public resolvers — I used my own [site-check tool](https://tools.eknath.dev/site-check/): it showed the `A` record pointing at the provider IP and confirmed Google and Cloudflare resolvers agreed, even while my local network still had a stale answer. Ignore SPF/DMARC warnings for the subdomain; it will never receive mail, and that is fine.
+
+## 8. The Smoke Test: Prove the Whole Chain
+
+Before installing anything real, prove that DNS → provider proxy → TLS → your box all work. SSH in and run a throwaway web server on the internal port your provider gave you (3000 in my case):
+
+```bash
+python3 -m http.server 3000
+```
+
+Now open `https://vps.your-domain.com` in a browser:
+
+- **A directory listing** — everything works. DNS, routing, certificate and your server are all correct. 🎉
+- **A 502 / bad gateway error from the provider** — DNS and TLS are fine, but nothing is listening on the internal port (or it crashed). The problem is inside the box, not in DNS.
+- **"Server not found"** — DNS has not propagated yet, or the record is wrong. Recheck the record name and value, then wait.
+
+Press `Ctrl+C` to stop the test server. That little directory listing is the whole factory floor proven.
+
+## 9. Classic VPS Path: Nginx + Certbot
+
+*Skip this section on a NAT VPS — your provider's Auto-TLS already did this job. This is for a classic VPS with its own IP.*
+
+### Step 1: Install Nginx and Create a Site
+
+```bash
+sudo apt install nginx -y
 sudo mkdir -p /var/www/your-domain.com/html
-
-# Assign ownership to your user
 sudo chown -R $USER:$USER /var/www/your-domain.com/html
-```
-
-### Step 2: Create a Sample Page
-Let's create a simple `index.html` file for testing.
-
-```bash
 echo "<h1>Hello from my Nginx Site!</h1>" | sudo tee /var/www/your-domain.com/html/index.html
 ```
 
-### Step 3: Create an Nginx Server Block
-Nginx uses "server block" files to know how to handle incoming domains. We'll create one for our domain.
+Create a server block:
 
 ```bash
 sudo nano /etc/nginx/sites-available/your-domain.com
 ```
-
-Paste the following configuration into the file:
 
 ```nginx
 server {
@@ -172,59 +363,84 @@ server {
 }
 ```
 
-### Step 4: Enable the Server Block
-We enable the site by creating a symbolic link from this file into the `sites-enabled` directory.
+Enable it, test, and restart:
 
 ```bash
 sudo ln -s /etc/nginx/sites-available/your-domain.com /etc/nginx/sites-enabled/
-```
-
-Now, test your Nginx configuration for errors and restart it.
-
-```bash
 sudo nginx -t
 sudo systemctl restart nginx
 ```
 
-Once your DNS has updated, if you visit `http://your-domain.com` in a browser, you should see your "Hello World" message.
+Once DNS has updated, `http://your-domain.com` should show your message.
 
-## 7. Secure Your Site with SSL (HTTPS)
-
-To secure your site, we'll get a free SSL certificate from Let's Encrypt using a tool called Certbot.
-
-### Step 1: Install Certbot
-Certbot has a dedicated Nginx plugin that makes the process simple.
+### Step 2: HTTPS with Certbot
 
 ```bash
 sudo apt install certbot python3-certbot-nginx -y
-```
-
-### Step 2: Obtain the SSL Certificate
-Run Certbot. It will read your Nginx configuration, see the domain you just set up, and guide you through obtaining the certificate.
-
-```bash
 sudo certbot --nginx
 ```
 
-Certbot will ask for your email, for you to agree to the terms of service, and if you want to redirect all HTTP traffic to HTTPS. It is highly recommended to choose the redirect option.
-
-### Step 3: Verify Auto-Renewal
-Let's Encrypt certificates are valid for 90 days. Certbot automatically sets up a task to renew them for you. You can test the renewal process with a dry run.
+Certbot will ask for your email, agreement to the terms, and whether to redirect HTTP to HTTPS (choose yes). Certificates last 90 days and renew automatically; test with:
 
 ```bash
 sudo certbot renew --dry-run
 ```
 
-If this runs without errors, you are all set. Your site is now secure and accessible via `https://your-domain.com`.
+To add a subdomain later, repeat the directory + server block steps and run `sudo certbot --nginx` again.
 
-**To add a subdomain** (e.g., `blog.your-domain.com`), you simply repeat the process: create a new directory in `/var/www`, create a new server block file in `sites-available`, enable it, and then run `sudo certbot --nginx` again.
+## 10. What NOT to Install Yet, and What Comes Next
 
-## 8. Quick Tips and Best Practices
+The first hour ends with a hardened, empty, reachable box. Resist filling it immediately. When you do add your real project, keep these rules:
 
-- **Use SSH Keys:** Passwords can be cracked. SSH keys are a much more secure way to log in. This is a highly recommended next security step.
+- **Build elsewhere, ship the artifact.** Never run Gradle, a big `npm install`, or a compiler toolchain on a 1–2 GB box — builds are the memory hog, not runtimes. Build on your laptop or in CI, copy the finished jar/binary/bundle over, and run that.
+- **Run your app as a systemd service**, listening on the internal port (3000), so it restarts on reboot and after crashes. A minimal unit for a Kotlin/Ktor app looks like:
 
-- **Keep Your System Updated:** Get in the habit of running `sudo apt update && sudo apt upgrade -y` at least once a week.
+```ini
+[Unit]
+Description=My app
+After=network.target
 
+[Service]
+User=devuser
+WorkingDirectory=/home/devuser/app
+ExecStart=/usr/bin/java -Xmx256m -jar /home/devuser/app/app.jar
+Environment=PORT=3000
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Save it as `/etc/systemd/system/myapp.service`, then `sudo systemctl enable --now myapp` and watch it with `journalctl -u myapp -f`. A tuned Ktor service idles around 80–150 MB — Java is only heavy when the framework and heap settings are careless.
+
+- **Choose the database by memory budget.** SQLite is nearly free and is the right default for a personal, single-writer app. PocketBase (one binary, SQLite inside, ~30–50 MB idle) adds an API and admin UI. PostgreSQL is fine too with tuned-down settings (`shared_buffers = 128MB`), roughly 150–250 MB total. What does not fit on a small box is everything at once: Postgres + Redis + a Node app + Docker overhead + a JVM, all unconfigured.
+- **Back up off the box from day one.** The database file is the precious thing; the server is replaceable. Cron a copy of your data to somewhere else — your laptop, object storage, even a private git repo for small files. A snapshot at the provider is a convenience, not a backup strategy.
+- **Keep mail off the box.** Especially on NAT (blocked ports, shared reputation), but honestly on any small VPS. Forwarding plus a send-as relay, or a real mail provider, beats running your own mail server.
+
+My own next tenant for this box is a personal backend in Kotlin/Ktor with SQLite — the bring-your-own-backend idea, running on a server that costs less than a coffee per month. That is a story for another post.
+
+## 11. First-Hour Checklist
+
+- [ ] Chose plan and OS deliberately (NAT vs classic, RAM headroom, Debian)
+- [ ] First login done, root password changed
+- [ ] SSH key generated on my computer, copied, **tested in a second session**
+- [ ] Own sudo user created, key login works for that user
+- [ ] System updated, essential tools installed, unattended-upgrades on
+- [ ] Timezone and hostname set
+- [ ] Password and root SSH login disabled — after verifying key login
+- [ ] Firewall handled appropriately for the server type (ufw on classic; forwarded ports are the firewall on NAT)
+- [ ] fail2ban considered (skipped if NAT source IPs make bans dangerous)
+- [ ] Swap file added if the container allows it; journal logs capped
+- [ ] Snapshot of the clean hardened box taken
+- [ ] Subdomain `A` record added; **MX records untouched**
+- [ ] DNS verified with a public-resolver tool, not just my local network
+- [ ] Smoke test passed: `python3 -m http.server 3000` visible over HTTPS
+- [ ] Nothing personal installed yet — that comes next, built elsewhere
+
+## 12. Quick Tips and Best Practices
+
+- **Keep Your System Updated:** unattended-upgrades handles security patches; still run `sudo apt update && sudo apt upgrade -y` yourself now and then.
 - **Be Careful with Commands:** Don't run scripts or commands from the internet without understanding what they do.
-
-- **Use Strong Passwords:** The password for your `sudo` user should be strong and unique.
+- **Never close your last working SSH session** while changing SSH or firewall settings. Open a new session to prove the change worked, then close the old one.
+- **The box is replaceable; your data is not.** Backups live off the server, code lives in git.
+- **Small is a feature.** A $1–2/month server that runs your personal backend, cron jobs and experiments teaches you more than a big cloud account — and it cannot surprise you with a bill.
