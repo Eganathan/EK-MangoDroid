@@ -1,7 +1,7 @@
 ---
 title: "A Beginner's Guide to Your First Hour on a Linux VPS"
 date: 2025-09-13T11:00:00+05:30
-lastmod: 2026-12-21T11:00:00+05:30
+lastmod: 2026-12-21T12:30:00+05:30
 draft: false
 tags: ["vps", "nat-vps", "linux", "server", "beginner", "security", "ubuntu", "debian", "nginx", "ssl"]
 categories: ["linux"]
@@ -93,17 +93,24 @@ Passwords can be guessed and brute-forced; SSH keys effectively cannot. This use
 
 ### Step 1: Generate a Key on Your Own Computer
 
-Run this on your laptop, **not** on the server:
+Run this on your laptop, **not** on the server. Check the prompt before you press Enter: if it says something like `root@your-server`, you are in the server's terminal. Open a new terminal window on your laptop instead.
 
 ```bash
-ssh-keygen -t ed25519 -C "your-email@example.com"
+ssh-keygen -t ed25519 -C "my laptop"
 ```
 
-Accept the default location (`~/.ssh/id_ed25519`) and set a passphrase if you like. This creates a private key (never share it, never copy it to the server) and a public key (`~/.ssh/id_ed25519.pub`, safe to share).
+Accept the default location (`~/.ssh/id_ed25519`) and set a passphrase if you like. This creates two files on your laptop:
+
+- `~/.ssh/id_ed25519`, the **private key**. It never leaves your laptop. Never share it, never copy it to the server.
+- `~/.ssh/id_ed25519.pub`, the **public key**. This is the only part the server needs, and it is safe to share.
+
+There is nothing to download: you make the key, and the server only ever receives the public half. (Some panels offer to generate a key pair and let you download the private key. It works, but making your own is safer: the private key has only ever been on your laptop.)
 
 ### Step 2: Copy the Public Key to the Server
 
-Classic VPS:
+Pick one of three ways. They all end the same: your public key on one line in `/root/.ssh/authorized_keys` on the server.
+
+**A. With `ssh-copy-id`, from your laptop.** Classic VPS:
 
 ```bash
 ssh-copy-id root@YOUR_SERVER_IP
@@ -117,9 +124,40 @@ ssh-copy-id -p YOUR_SSH_PORT root@SHARED_IP
 
 Enter the root password one last time. This appends your public key to `~/.ssh/authorized_keys` on the server.
 
+**B. In the provider's panel.** Many panels have an "SSH public keys" box. On your laptop, print the public key and copy the whole line:
+
+```bash
+cat ~/.ssh/id_ed25519.pub
+```
+
+Paste it into the box, give it a label, and save. Panels install it for **root** only; section 3 gives it to your own user.
+
+**C. By hand, in the provider's web console.** If the panel has a browser console but no key box, log in there as root and paste your public key (the line from `cat` above) between the quotes:
+
+```bash
+mkdir -p ~/.ssh && chmod 700 ~/.ssh
+echo 'ssh-ed25519 AAAA...your key... my laptop' >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+cat ~/.ssh/authorized_keys
+```
+
+The last line should print your key back on one line. Some consoles cannot paste; then use B, or A from another network.
+
+Whichever way you used, check on the server:
+
+```bash
+ls -l /root/.ssh/authorized_keys
+```
+
+**If it goes wrong:**
+
+- `ERROR: No identities found` from `ssh-copy-id`: your laptop has no key yet. Do step 1 first, on the laptop.
+- `Proxy error: "HTTP/1.0 503 Service Unavailable"`: SSH on this machine goes through a proxy that refuses your server. Work laptops often route all SSH through a company proxy (look for a `ProxyCommand` under `Host *` in `~/.ssh/config`). Going around it may break your company's rules, so use B or C, and connect from a personal machine.
+- `Operation timed out`: the network you are on blocks direct SSH, or the port is wrong. Check the port in your panel; on a work or office network, use B or C instead.
+
 ### Step 3: Test Key Login in a Second Session
 
-> **Lockout warning:** Do not disable password login until key login is proven. Keep your current session open, open a **new terminal window**, and connect again. If the new session logs you in without asking for the server password (a key passphrase prompt is fine), keys work. If anything goes wrong, your first session is still open to fix it.
+> **Lockout warning:** Do not disable password login until key login is proven. Keep your current session open, open a **new terminal window**, and connect again. If the new session logs you in without asking for the server password (a key passphrase prompt is fine), keys work. If anything goes wrong, your first session is still open to fix it. If this machine cannot reach the server at all (a work network, say), keep password login on and skip section 5 until you have logged in with the key from a machine that can.
 
 ### Step 4 (Optional but Lovely): An SSH Config Shortcut
 
@@ -162,13 +200,13 @@ Still as root, first check that root has the key file from section 2:
 ls -l /root/.ssh/authorized_keys
 ```
 
-If it says `No such file or directory`, the key never reached the server. Skip the copy below: on your laptop, send the key straight to the new user (it asks for that user's password once), then go to step 4.
+If it says `No such file or directory`, the key never reached the server: go back to section 2, step 2 (the panel box, B, is the easiest). Or, from your laptop, send the key straight to the new user (it asks for that user's password once), then go to step 4:
 
 ```bash
 ssh-copy-id -p YOUR_SSH_PORT devuser@SHARED_IP   # classic VPS: ssh-copy-id devuser@YOUR_SERVER_IP
 ```
 
-If the file is there, copy it to your new user so key login works for them as well:
+If the file is there, copy it to your new user so key login works for them as well. A key added in the panel lands in root's file only, so this copy is the step that gives it to your user:
 
 ```bash
 mkdir -p /home/devuser/.ssh
