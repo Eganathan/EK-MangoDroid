@@ -1,7 +1,7 @@
 ---
 title: "A Beginner's Guide to Your First Hour on a Linux VPS"
 date: 2025-09-13T11:00:00+05:30
-lastmod: 2026-12-21T13:30:00+05:30
+lastmod: 2026-12-21T14:00:00+05:30
 draft: false
 tags: ["vps", "nat-vps", "linux", "server", "beginner", "security", "ubuntu", "debian", "nginx", "ssl"]
 categories: ["linux"]
@@ -222,6 +222,24 @@ Open a new terminal and log in as the new user (classic: `ssh devuser@YOUR_SERVE
 
 From now on, you should **always** log in with this user.
 
+### Logging In Again Later
+
+**From your computer, over SSH:**
+
+```bash
+ssh -p YOUR_SSH_PORT devuser@SHARED_IP   # classic VPS: ssh devuser@YOUR_SERVER_IP
+ssh vps                                  # if you added the shortcut
+```
+
+It should not ask for the server password, though it may ask for your key's passphrase.
+
+**From the provider's web console:** at the `login:` prompt type `devuser`, then that user's password. Nothing appears on screen while you type a password; that is normal.
+
+- **Console already logged in as root?** Switch with `su - devuser`.
+- **Leaving:** `exit` ends the current session. If you got there with `su`, it drops you back to root; type `exit` again to reach `login:`.
+
+**Not sure who or where you are?** Read the prompt, or run `whoami`. `devuser@your-server:~$` is your user on the server, `root@your-server:~#` is root on the server, and anything else is probably your own computer.
+
 ## 4. Update the System and Install Essential Tools
 
 ### Step 1: Update the System
@@ -231,6 +249,8 @@ This command downloads the latest list of available software (`update`) and then
 ```bash
 sudo apt update && sudo apt upgrade -y
 ```
+
+If a full-screen question appears about a changed configuration file (often `sshd_config`), choose **keep the local version currently installed**.
 
 ### Step 2: Install Basic Tools
 
@@ -363,6 +383,8 @@ sudo ufw allow 443/tcp
 sudo ufw enable
 sudo ufw status
 ```
+
+`allow OpenSSH` opens port 22 only. Check which port SSH really listens on with `sudo ss -tlnp | grep ssh`; if it is not 22, run `sudo ufw allow THAT_PORT/tcp` **before** `ufw enable`.
 
 **NAT VPS:** be careful. Your forwarded ports *are* your firewall — nothing reaches your container except the ports the provider forwards and the domains you register. Inside an LXC container, `ufw`/iptables may not work at all, or may behave unexpectedly. Do not fight it, and never add a rule that could block your only SSH path. The real rules are: only register domains you mean to expose, only run services on forwarded ports that you mean to expose, and keep SSH key-only.
 
