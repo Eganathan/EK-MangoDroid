@@ -1,7 +1,7 @@
 ---
 title: "A Beginner's Guide to Your First Hour on a Linux VPS"
 date: 2025-09-13T11:00:00+05:30
-lastmod: 2026-12-21T12:30:00+05:30
+lastmod: 2026-12-21T13:30:00+05:30
 draft: false
 tags: ["vps", "nat-vps", "linux", "server", "beginner", "security", "ubuntu", "debian", "nginx", "ssl"]
 categories: ["linux"]
@@ -268,28 +268,86 @@ sudo hostnamectl set-hostname vps
 
 ## 5. Harden SSH: Disable Password and Root Login
 
-Only do this after **both** of these are true: key login works for your new user in a fresh session, and `sudo` works for that user. Keep one working session open the whole time.
+After this section, SSH accepts only your key, and root cannot log in over SSH at all. Bots guessing passwords on your SSH port get nowhere, however good the guess.
+
+### Before You Start: Have a Way Back In
+
+Do this only when you have a way back in that does not depend on it working. Either of these is enough:
+
+- **Key login is proven:** your user logs in with the key in a fresh session, `sudo` works for that user, and you keep one working session open the whole time.
+- **The provider's web console works:** the panel's browser console is not SSH, so turning off SSH passwords cannot lock you out of it. Check first that it shows a real login screen (like `your-server login:`). If it is a "web SSH" box that asks for a password, it may stop working too; then wait until key login is proven.
+
+The console route is the one to use when your own machine cannot reach the server yet, for example a work laptop behind a company proxy (section 2).
+
+### Step 1: Turn Off Passwords and Root for SSH
 
 Create a small override file instead of editing the main config:
 
 ```bash
-sudo nano /etc/ssh/sshd_config.d/hardening.conf
+echo -e "PasswordAuthentication no\nPermitRootLogin no\nPubkeyAuthentication yes" | sudo tee /etc/ssh/sshd_config.d/00-hardening.conf
 ```
 
-```text
-PasswordAuthentication no
-PermitRootLogin no
-PubkeyAuthentication yes
-```
+The `00-` in the name matters. SSH reads the files in that folder in alphabetical order, and **the first value it finds wins**. Many server images ship a `50-cloud-init.conf` that says `PasswordAuthentication yes`; a file named `hardening.conf` sorts after it and would be silently ignored.
 
-Then validate the config and restart SSH (on Debian the service is called `ssh`):
+Then validate the config and restart SSH (on Debian the service is called `ssh`). `sshd -t` prints nothing when the config is fine:
 
 ```bash
-sudo sshd -t
-sudo systemctl restart ssh
+sudo sshd -t && sudo systemctl restart ssh
 ```
 
-Now open yet another new terminal and confirm `ssh vps` (or your full command) still logs you in as your user. Only then close the old sessions. If the new login fails, your still-open session can remove the hardening file and restart SSH again — that is why we never close the last working session first.
+### Step 2: Check What SSH Actually Uses
+
+Do not trust the file; ask SSH:
+
+```bash
+sudo sshd -T | grep -E "passwordauthentication|permitrootlogin|pubkeyauthentication"
+```
+
+You want:
+
+```text
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+```
+
+If one still says `yes`, find the file that sets it:
+
+```bash
+grep -r "PasswordAuthentication\|PermitRootLogin" /etc/ssh/sshd_config /etc/ssh/sshd_config.d/
+```
+
+### Step 3: Prove You Can Still Get In
+
+Open a new terminal and confirm `ssh vps` (or your full command) still logs you in as your user, or log out of the web console and back in. Only then close the old sessions. If the new login fails, your still-open session or the console can undo it:
+
+```bash
+sudo rm /etc/ssh/sshd_config.d/00-hardening.conf && sudo systemctl restart ssh
+```
+
+### What Still Uses Your Password
+
+Your user keeps its password. Only SSH stops accepting it:
+
+| How you get in | Password? |
+|---|---|
+| SSH as your user | No: only your key |
+| SSH as root | No: not even with a key |
+| The provider's web console | Yes: it is a local login, not SSH |
+| `sudo`, once logged in | Yes: your user's password |
+
+So keep both passwords (your user's and root's) in a password manager. They are not used for SSH any more, but they are your way back in.
+
+### If You Change or Lose Your Computer
+
+Your private key lives only on your computer. If that computer is gone:
+
+1. Log in to the provider's panel and open the web console.
+2. Log in as your user with its password.
+3. Make a key on the new computer (section 2, step 1) and add its public key: in the panel's key box (then copy it to your user, as in section 3) or by hand in the console.
+4. SSH from the new computer works again.
+
+You are only truly locked out if you lose both the panel account and your user's password. Protect the panel account with a strong password, and turn on two-factor login if the provider offers it: it is now your master key. Do not copy your private key around as a backup; make a new key on each new machine, and add a second one from another device if you want a spare.
 
 ## 6. Firewall, fail2ban, Swap, and Logs
 
@@ -477,7 +535,8 @@ My own next tenant for this box is a personal backend in Kotlin/Ktor with SQLite
 - [ ] Own sudo user created, key login works for that user
 - [ ] System updated, essential tools installed, unattended-upgrades on
 - [ ] Timezone and hostname set
-- [ ] Password and root SSH login disabled — after verifying key login
+- [ ] Password and root SSH login disabled — after verifying key login or the web console; `sshd -T` shows both as `no`
+- [ ] My user's and root's passwords saved in a password manager; panel account has a strong password (and 2FA if offered)
 - [ ] Firewall handled appropriately for the server type (ufw on classic; forwarded ports are the firewall on NAT)
 - [ ] fail2ban considered (skipped if NAT source IPs make bans dangerous)
 - [ ] Swap file added if the container allows it; journal logs capped
