@@ -1,7 +1,7 @@
 ---
 title: "A Beginner's Guide to Your First Hour on a Linux VPS"
 date: 2025-09-13T11:00:00+05:30
-lastmod: 2026-12-21T14:00:00+05:30
+lastmod: 2026-12-21T15:00:00+05:30
 draft: false
 tags: ["vps", "nat-vps", "linux", "server", "beginner", "security", "ubuntu", "debian", "nginx", "ssl"]
 categories: ["linux"]
@@ -235,7 +235,7 @@ It should not ask for the server password, though it may ask for your key's pass
 
 **From the provider's web console:** at the `login:` prompt type `devuser`, then that user's password. Nothing appears on screen while you type a password; that is normal.
 
-- **Console already logged in as root?** Switch with `su - devuser`.
+- **Console already logged in as root?** Some providers open it straight into a root shell, with no `login:` prompt, and `exit` does not get you out. Switch with `su - devuser`, type `exit` to return to root, and close the browser tab when you are done.
 - **Leaving:** `exit` ends the current session. If you got there with `su`, it drops you back to root; type `exit` again to reach `login:`.
 
 **Not sure who or where you are?** Read the prompt, or run `whoami`. `devuser@your-server:~$` is your user on the server, `root@your-server:~#` is root on the server, and anything else is probably your own computer.
@@ -299,6 +299,8 @@ Do this only when you have a way back in that does not depend on it working. Eit
 
 The console route is the one to use when your own machine cannot reach the server yet, for example a work laptop behind a company proxy (section 2).
 
+> **If your console opens straight into root without asking for a password,** your provider account *is* root access to the server. A root password does not protect that door. Give the panel account a long, unique password and turn on two-factor login if offered.
+
 ### Step 1: Turn Off Passwords and Root for SSH
 
 Create a small override file instead of editing the main config:
@@ -353,7 +355,7 @@ Your user keeps its password. Only SSH stops accepting it:
 |---|---|
 | SSH as your user | No: only your key |
 | SSH as root | No: not even with a key |
-| The provider's web console | Yes: it is a local login, not SSH |
+| The provider's web console | It is not SSH: it asks for a password, or opens straight into root |
 | `sudo`, once logged in | Yes: your user's password |
 
 So keep both passwords (your user's and root's) in a password manager. They are not used for SSH any more, but they are your way back in.
@@ -363,11 +365,11 @@ So keep both passwords (your user's and root's) in a password manager. They are 
 Your private key lives only on your computer. If that computer is gone:
 
 1. Log in to the provider's panel and open the web console.
-2. Log in as your user with its password.
+2. Log in as your user with its password. If the console opens as root, you do not need it, and `passwd devuser` sets a new one.
 3. Make a key on the new computer (section 2, step 1) and add its public key: in the panel's key box (then copy it to your user, as in section 3) or by hand in the console.
 4. SSH from the new computer works again.
 
-You are only truly locked out if you lose both the panel account and your user's password. Protect the panel account with a strong password, and turn on two-factor login if the provider offers it: it is now your master key. Do not copy your private key around as a backup; make a new key on each new machine, and add a second one from another device if you want a spare.
+You are only truly locked out if you lose the panel account, or, where the console asks for a login, both passwords. Protect the panel account with a strong password, and turn on two-factor login if the provider offers it: it is now your master key. Do not copy your private key around as a backup; make a new key on each new machine, and add a second one from another device if you want a spare.
 
 ## 6. Firewall, fail2ban, Swap, and Logs
 
