@@ -3,5 +3,24 @@ User-agent: *
 Allow: /
 {{ else -}}
 Disallow: /
+{{ end }}
+# AI agents welcome: explicit allowances (agent-legibility, EK-Tools#1)
+User-agent: meta-webindexer
+{{ if hugo.IsProduction -}}
+Allow: /
+{{ else -}}
+Disallow: /
+{{ end }}
+User-agent: Google-Agent
+{{ if hugo.IsProduction -}}
+Allow: /
+{{ else -}}
+Disallow: /
+{{ end }}
+User-agent: Claude-Agent
+{{ if hugo.IsProduction -}}
+Allow: /
+{{ else -}}
+Disallow: /
 {{ end -}}
 Sitemap: {{ "sitemap.xml" | absURL }}
