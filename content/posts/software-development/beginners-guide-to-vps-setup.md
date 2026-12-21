@@ -1,7 +1,7 @@
 ---
 title: "A Beginner's Guide to Your First Hour on a Linux VPS"
 date: 2025-09-13T11:00:00+05:30
-lastmod: 2026-12-21T15:00:00+05:30
+lastmod: 2026-12-21T22:00:00+05:30
 draft: false
 tags: ["vps", "nat-vps", "linux", "server", "beginner", "security", "ubuntu", "debian", "nginx", "ssl"]
 categories: ["linux"]
@@ -553,7 +553,7 @@ Save it as `/etc/systemd/system/myapp.service`, then `sudo systemctl enable --no
 - **Back up off the box from day one.** The database file is the precious thing; the server is replaceable. Cron a copy of your data to somewhere else — your laptop, object storage, even a private git repo for small files. A snapshot at the provider is a convenience, not a backup strategy.
 - **Keep mail off the box.** Especially on NAT (blocked ports, shared reputation), but honestly on any small VPS. Forwarding plus a send-as relay, or a real mail provider, beats running your own mail server.
 
-My own next tenant for this box is a personal backend in Kotlin/Ktor with SQLite — the bring-your-own-backend idea, running on a server that costs less than a coffee per month. That is a story for another post.
+My own next tenant for this box is [Sethu](https://sethu.eknath.dev/), a small backend I built for it: tables with a REST API, webhooks and cron jobs, in one Go program with SQLite. It follows the rules above: built elsewhere, run by systemd, listening on port 3000. Stop the smoke-test server first, then follow [its install guide](https://sethu.eknath.dev/guides/install.html).
 
 ## 11. First-Hour Checklist
 
