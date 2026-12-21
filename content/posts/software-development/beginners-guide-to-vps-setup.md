@@ -449,16 +449,20 @@ Propagation takes minutes on Cloudflare and sometimes 15–60 minutes (occasiona
 Before installing anything real, prove that DNS → provider proxy → TLS → your box all work. SSH in and run a throwaway web server on the internal port your provider gave you (3000 in my case):
 
 ```bash
+mkdir -p /tmp/smoke && cd /tmp/smoke
+echo "it works" > index.html
 python3 -m http.server 3000
 ```
 
+Run it from that empty folder, never from your home directory: this server publishes **every file** in the folder it starts in, hidden ones included, to anyone on the internet.
+
 Now open `https://vps.your-domain.com` in a browser:
 
-- **A directory listing** — everything works. DNS, routing, certificate and your server are all correct. 🎉
+- **The words "it works"** — everything works. DNS, routing, certificate and your server are all correct. 🎉
 - **A 502 / bad gateway error from the provider** — DNS and TLS are fine, but nothing is listening on the internal port (or it crashed). The problem is inside the box, not in DNS.
 - **"Server not found"** — DNS has not propagated yet, or the record is wrong. Recheck the record name and value, then wait.
 
-Press `Ctrl+C` to stop the test server. That little directory listing is the whole factory floor proven.
+Press `Ctrl+C` to stop the test server. That one line of text is the whole factory floor proven.
 
 ## 9. Classic VPS Path: Nginx + Certbot
 
