@@ -1,7 +1,7 @@
 ---
 title: "A Beginner's Guide to Your First Hour on a Linux VPS"
 date: 2025-09-13T11:00:00+05:30
-lastmod: 2026-12-20T18:00:00+05:30
+lastmod: 2026-12-21T11:00:00+05:30
 draft: false
 tags: ["vps", "nat-vps", "linux", "server", "beginner", "security", "ubuntu", "debian", "nginx", "ssl"]
 categories: ["linux"]
@@ -156,11 +156,23 @@ usermod -aG sudo devuser
 
 ### Step 3: Give Your User the SSH Key Too
 
-Still as root, copy the authorized keys to your new user so key login works for them as well:
+Still as root, first check that root has the key file from section 2:
+
+```bash
+ls -l /root/.ssh/authorized_keys
+```
+
+If it says `No such file or directory`, the key never reached the server. Skip the copy below: on your laptop, send the key straight to the new user (it asks for that user's password once), then go to step 4.
+
+```bash
+ssh-copy-id -p YOUR_SSH_PORT devuser@SHARED_IP   # classic VPS: ssh-copy-id devuser@YOUR_SERVER_IP
+```
+
+If the file is there, copy it to your new user so key login works for them as well:
 
 ```bash
 mkdir -p /home/devuser/.ssh
-cp ~/.ssh/authorized_keys /home/devuser/.ssh/
+cp /root/.ssh/authorized_keys /home/devuser/.ssh/
 chown -R devuser:devuser /home/devuser/.ssh
 chmod 700 /home/devuser/.ssh
 chmod 600 /home/devuser/.ssh/authorized_keys
