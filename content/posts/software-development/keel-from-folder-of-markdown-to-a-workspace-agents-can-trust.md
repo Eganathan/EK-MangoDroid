@@ -1,6 +1,6 @@
 ---
 date: '2026-12-06T21:00:00+05:30'
-lastmod: '2026-12-14T12:00:00+05:30'
+lastmod: '2026-12-24T00:00:00+05:30'
 draft: false
 title: 'Keel: My Command Center, With the Rules Enforced'
 categories: ["software-development", "AI"]
@@ -150,6 +150,29 @@ Some of this is still not done: bringing working rules over from `CLAUDE.md`-sty
 - **My first Telegram setup took four steps nobody would do.** Export a variable, save it in the keychain, find a chat id, install hooks. It is now one command that asks for the token, waits for you to message the bot, and does the rest.
 - **I trusted tests over the real thing.** The tests passed, and then my own machine showed two programs reading one bot at once. I added a status command that says what is installed, and now only notes it, because telling a person to remove their other tools is the wrong default.
 - **I left a testing switch on.** To try the reply flow at my desk I set the hook to wait after every stop. I forgot to set it back, and from then on every stop held the terminal until I pressed Esc. The log showed it in one glance, and the fix is that the setting now ends by itself after an hour, and a wait that is already running follows a setting you change.
+
+---
+
+## Update, 24 December 2026: a Crew That Does the Work
+
+Keel 0.1.0a9 adds the part this post did not have: agents that do a job, not only remember it. I wanted to type a request and get tested work back, instead of watching one agent all day.
+
+I call them the **crew**. Each member is a Claude Code session that runs without a window, in one project's folder. You give a job in the web page, or in the terminal:
+
+```sh
+keel ask @website add an export button --run
+```
+
+This is what the crew does with it:
+
+- **It picks who works the job.** Left on automatic, a project manager sizes it and chooses, for example, a researcher for a question, a writer for a draft, or a worker followed by a tester for a change.
+- **Code keeps the rules, not the model.** Keel runs the project's check itself and sends failing work back before it asks me.
+- **Nothing is pushed on its own.** The crew commits on my computer and cannot push. I try the result, then ship it with one click.
+- **It reads what I name with `@`:** a project, or a skill, a spec or a resource from my own library. A *skill* says how to do one kind of work, and a *spec* is a standard the work must meet.
+
+A security review before the release changed one thing you will see. A workspace can name its own commands for checking or previewing a project, and those travel with Git. Keel now shows each one and runs it only after you allow it on your computer. Run the crew only on workspaces you trust.
+
+It does not yet keep working with the laptop lid closed, or start again by itself when the Claude session limit resets.
 
 ---
 
