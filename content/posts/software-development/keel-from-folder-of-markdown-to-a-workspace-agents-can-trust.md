@@ -1,6 +1,6 @@
 ---
 date: '2026-12-06T21:00:00+05:30'
-lastmod: '2026-12-25T14:00:00+05:30'
+lastmod: '2026-12-25T14:45:00+05:30'
 draft: false
 title: 'Keel: My Command Center, With the Rules Enforced'
 categories: ["software-development", "AI"]
@@ -214,25 +214,34 @@ This is the part I would do earlier next time. A tool for reducing noise must no
 
 ### It Worked, but It Did Not Feel Like Mine
 
-A counter that says "14 in testing" is correct and cold. The first page now starts from the question I open it with: *what needs me?* Each line has the button that deals with it.
+A counter that says "14 in testing" is correct and cold. The first page now starts from the question I open it with: *what needs me?* Each line has the button that deals with it. It also says good morning, by name.
 
 The same thinking went into the smaller things. States have colours, so I can read a list without reading it. A job I typed in a rush gets a proper name. A set-up page gives the steps, the exact permissions and the command, instead of the name of a missing variable. One box, opened with Cmd or Ctrl and K, goes anywhere.
 
-![Keel's Home page with made-up data: a question to answer, a plan to approve and a finished job to accept, then the agent at work and the todos in progress](/img/keel-home-a11.webp)
+![Keel's Home page with made-up data: a greeting, counts, the week's cost with a note about an expensive day, a question to answer, a plan to approve and a finished job to accept, then the agent at work and the todos in progress](/img/keel-home.webp)
 
 ### I Did Not Know if It Was Worth It
 
 The crew costs money, and "it feels faster" is not an answer. A **Numbers** page now shows what each role and job cost, and how often it failed or asked.
 
+A page I have to remember to open does not catch a bad day, though. So the week's cost is now on the first page, with a bar for each day. When today costs at least twice a usual day, one line says which job the money went to and how many of its turns failed. That tells me where to look first.
+
 I can also have a finished job done again in two or more ways, for example by plain Claude and by the crew, with the job's own tests as the judge. I have only a handful of such runs so far, which is too few to say which one wins.
+
+### I Was Still Doing the Planning
+
+I was still cutting every idea into jobs, and starting each one when the last had finished. Now I can give the crew **one goal**. An agent splits it into jobs, and I approve the plan once. The jobs run in order, and another agent compares the result with what I asked for. In a small trial across two toy projects it took two clicks from me and cost $1.16. A real goal is the next test.
 
 ### What Comes Next
 
-The next step is already working on my machine: **one goal, many tasks**. I say what I want to reach, an agent splits it into jobs, and I approve the plan once. The jobs then run in order, and another agent compares the result with what I asked for. In a small trial across two toy projects it took two clicks from me and cost $1.16. A real goal is the next test.
+Two things are planned:
+
+- **Other models.** Gemini, OpenAI, DeepSeek and others, through an add-on that my other projects can use too. Then one crew role on another model, compared with Claude on finished jobs.
+- **A stable release.** That needs less building and more proof: other people using it, a security review by someone who did not write it, and a quiet stretch with fixes only.
 
 Some things are still open:
 
-- The crew runs only on Claude Code. Other models are being looked at.
+- The crew runs only on Claude Code.
 - Keel's page works at a phone's width and there is a way to open it from one, but I have not yet used it on a real phone.
 - It still does not work with the laptop lid closed.
 - I am its only known user. Before I call it stable, a few other people need to set it up from the docs alone and tell me where they got stuck.
