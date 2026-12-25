@@ -1,14 +1,16 @@
 ---
-title: "Build Your Harness: The SDE Role After the Model"
+title: "Most of Us Are Quietly Building Tools That Work the Way We Do, But That Is Not the Point"
 date: 2026-12-25T07:00:00+05:30
-draft: false
+draft: true
 categories: ["software-development", "thoughts"]
 tags: ["agents", "software-factory", "harness", "solutionist"]
 ---
 
-Boris Cherny, who created Claude Code, recently shared how he uses it today. Twelve points, and not one of them is a prompting trick. Projects instead of terminal tabs, everything in the cloud, routines, a verify skill in the repo, principles written as files.
+Most of us are quietly building tools that work the way we do. A setup around the model — memory, rules, routines, checks — that makes it work to our goals and standards. That setup has a name now: a harness.
 
-Reading it, we recognised our own December. Most of us are building a harness that works for us, aligned with our goals and standards. We should keep doing that, and we should say it plainly: this is the work now.
+This week Boris Cherny, who created Claude Code, shared how he uses it today. Twelve points, and not one of them is a prompting trick. Projects instead of terminal tabs, everything in the cloud, routines, a verify skill in the repo, principles written as files.
+
+Reading it, we recognised our own December. We should keep building our harnesses, and we should say it plainly: this is the work now. But the harness is not the point. What we decide to do with it is.
 
 ## The role is transforming
 
@@ -34,16 +36,20 @@ A clinic that needs appointments without a platform taking a cut. A kirana that 
 
 There is more than enough for the truly passionate ones among us.
 
+The video says the brain refuses to play when the stakes feel serious. It is not just the brain. We refuse to do it because we think someone will judge us. The first version will be seen, the harness will be compared, the tool will look small next to a platform.
+
+So we should lower the stakes on purpose. Build the toy, ship the ugly skeleton, use it ourselves daily before asking anyone else to care. Judgment cannot hurt a thing that already works for us.
+
 ## The quadrant of usefulness
 
 We should be aware of a thing or two: we do not need the latest model and its tokens, that is definitely not economical. We should see what works for us, what model is affordable, and build a quadrant of usefulness based on our tasks and our analysis.
 
 |  | Planning | Doing |
 |---|---|---|
-| **Expensive, rare** | Architecture, hard decisions, review of the plan | Almost never |
-| **Affordable, daily** | Specs, drafts, summaries | Worker agents, tests, fixes, routines |
+| **Expensive, rare** (Opus, for me) | Architecture, hard decisions, review of the plan | Almost never |
+| **Affordable, daily** (Sonnet, for me) | Specs, drafts, summaries | Worker agents, tests, fixes, routines |
 
-Sonnet is still my daily runner for worker agents; Opus is only the planner. The quadrant will differ for each of us. Drawing it honestly is the point.
+The quadrant will differ for each of us. Drawing it honestly is the point.
 
 ## Specs we understand, logs we reflect on
 
@@ -51,11 +57,7 @@ We should sit down and write specs that we understand, the architecture we under
 
 We should reflect each week with our logs, token usage and so forth. Routines can run the work; reflection reviews us. Where were our prompts unclear? Where did we spend tokens to avoid thinking? What should we stop doing? The logs answer, if we keep them.
 
-Recently added to my Trove a video on this: boring things are fun. https://youtu.be/_iw7UgH1iFk
-
-The video says the brain refuses to play when the stakes feel serious. It is not just the brain. We refuse to do it because we think someone will judge us. The first version will be seen, the harness will be compared, the tool will look small next to a platform.
-
-So we should lower the stakes on purpose. Build the toy, ship the ugly skeleton, use it ourselves daily before asking anyone else to care. Judgment cannot hurt a thing that already works for us.
+Recently added to my Trove a video on this: [boring things are fun](https://qref.eknath.dev/trove/subtle-art-of-winning-in-tech/).
 
 The video outlines four deliberate practice habits, inspired by cognitive scientist Anders Ericsson, and each one maps onto building our harness:
 
@@ -72,4 +74,4 @@ There is so much for us to do, so we should not waste our time worrying or doubt
 
 Software first, crossed properly. Then the physical world, with the same harness, the same standards.
 
-We keep building and learning. The most important skill is building tools and things. It is amazing as long as we are using it on a daily basis.
+We keep building and learning, and we use what we build daily. That is the whole practice.
