@@ -230,7 +230,7 @@ I can also have a finished job done again in two or more ways, for example by pl
 
 ### I Was Still Doing the Planning
 
-I was still cutting every idea into jobs, and starting each one when the last had finished. Now I can give the crew **one goal**. An agent splits it into jobs, and I approve the plan once. The jobs run in order, and another agent compares the result with what I asked for. In a small trial across two toy projects it took two clicks from me and cost $1.16. A real goal is the next test.
+I was still cutting every idea into jobs, and starting each one when the last had finished. Since 0.1.0a12, released the same day, I can give the crew **one goal**. An agent splits it into jobs, and I approve the plan once. The jobs run in order, and another agent compares the result with what I asked for. In a small trial across two toy projects it took two clicks from me and cost $1.16. A real goal is the next test.
 
 ### What Comes Next
 
