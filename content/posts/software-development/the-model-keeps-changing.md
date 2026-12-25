@@ -9,7 +9,7 @@ aliases: ["/posts/software-development/build-your-harness/"]
 
 Most of us are quietly building tools that work the way we do. A setup around the model — memory, rules, routines, checks — that makes it work to our goals and standards. That setup has a name now: a harness.
 
-This week Boris Cherny, who created Claude Code, shared how he uses it today. Twelve points, and not one of them is a prompting trick. Projects instead of terminal tabs, everything in the cloud, routines, a verify skill in the repo, principles written as files.
+This week Boris Cherny, who created Claude Code, [shared how he uses it today](https://x.com/bcherny/status/2135821781680509089). Twelve points, and not one of them is a prompting trick. Projects instead of terminal tabs, everything in the cloud, routines, a verify skill in the repo, principles written as files.
 
 Reading it, we recognised our own December. We should keep building our harnesses, and we should say it plainly: this is the work now. But the harness is not the point. The model keeps changing. What we build around it is ours, and what we decide to do with it is the point.
 
