@@ -1,6 +1,6 @@
 ---
 date: '2026-12-06T21:00:00+05:30'
-lastmod: '2026-12-24T00:00:00+05:30'
+lastmod: '2026-12-25T14:00:00+05:30'
 draft: false
 title: 'Keel: My Command Center, With the Rules Enforced'
 categories: ["software-development", "AI"]
@@ -67,7 +67,7 @@ A **workflow** is that set of states, moves and rules. People use Keel through a
 
 ## Decision 1: The Specification Is the Product
 
-Keel is written spec first. The JSON Schemas in `spec/` define every file in a workspace, and 40 small tool definitions are what the MCP server registers its tools from. The tests check that the code, the examples and the specs agree.
+Keel is written spec first. The JSON Schemas in `spec/` define every file in a workspace, and 45 small tool definitions are what the MCP server registers its tools from. The tests check that the code, the examples and the specs agree.
 
 This sounds like ceremony, and for a weekend script it would be. It paid off because an AI agent is a very literal reader. When the tool description, the schema and the behaviour are the same thing, the agent stops guessing. Most of my early bugs were a tool saying one thing and doing another.
 
@@ -172,7 +172,70 @@ This is what the crew does with it:
 
 A security review before the release changed one thing you will see. A workspace can name its own commands for checking or previewing a project, and those travel with Git. Keel now shows each one and runs it only after you allow it on your computer. Run the crew only on workspaces you trust.
 
-It does not yet keep working with the laptop lid closed, or start again by itself when the Claude session limit resets.
+At that point it could not keep working with the laptop lid closed, or start again by itself when the Claude session limit reset. The second is fixed in 0.1.0a11: the job keeps its session and carries on after the reset.
+
+---
+
+## Update, 25 December 2026: The Bottlenecks That Shaped It
+
+Keel 0.1.0a11 came two days after the crew, and it is a big release. I did not plan it as a list of features. I used Keel all day for my own work, got stuck, and fixed what I got stuck on. This is that list, in the order it hurt.
+
+### I Did Not Believe It Was Working
+
+The page said a job was *working*. I doubted it, and I was right: its agent had died, and the page was still showing the last thing it knew.
+
+An agent you cannot see is only as good as what the page tells you about it. So the page now pulses only for work that is really running. It shows who is at it, for how long and the last step, and a job whose agent stopped has a **Restart** button.
+
+### It Kept Stopping to Ask
+
+I looked at 28 of the crew's sessions. Out of 512 commands the agents tried, 81 were refused, because a headless agent cannot ask and nobody had allowed them beforehand. That is 16% of the commands, and tokens were spent on each one.
+
+The planner already knows what a job will need. So a plan now lists its commands, and one click approves the plan and allows them. The guard still refuses a push, a new branch and any change to itself, whatever I allowed.
+
+### I Was the Glue Again
+
+My todos were in Keel, but the issues and pull requests were on GitHub. I was carrying things between two tabs, which is the job I built Keel to end.
+
+Now they sit beside the todos. I can start a job from an issue, and have an agent that only reads write a review of a pull request. Merging stays my click.
+
+I did not want GitHub inside Keel's core, because the next person uses something else. So it became an **add-on**: a small program in any language that Keel starts for one question and that then ends. GitHub, Discord, my memory server [Smriti](https://projects.eknath.dev/smriti/) and the agents' page Sabha are the first four.
+
+### It Had Become Cluttered
+
+Halfway through I stopped adding and started removing. Each piece had made sense on the day I built it. Together they were tiring:
+
+- **Settings** had eleven tabs. It is now one page in three groups, and each line says how that thing stands.
+- **The prompt coach**, a helper that reviewed the words of a job before I sent it, is gone. It was one more thing between me and the work.
+- **Every `keel ui` took another port**, and I lost track of which one was real. There is now one page per profile, and a second one offers to take over.
+- **The sidebar** listed every project. It is now one switch: one project, or all of them.
+- **Changing a page** dimmed the screen. Now the page stays as it is, and a thin line runs under the header.
+
+This is the part I would do earlier next time. A tool for reducing noise must not make its own.
+
+### It Worked, but It Did Not Feel Like Mine
+
+A counter that says "14 in testing" is correct and cold. The first page now starts from the question I open it with: *what needs me?* Each line has the button that deals with it.
+
+The same thinking went into the smaller things. States have colours, so I can read a list without reading it. A job I typed in a rush gets a proper name. A set-up page gives the steps, the exact permissions and the command, instead of the name of a missing variable. One box, opened with Cmd or Ctrl and K, goes anywhere.
+
+![Keel's Home page with made-up data: a question to answer, a plan to approve and a finished job to accept, then the agent at work and the todos in progress](/img/keel-home-a11.webp)
+
+### I Did Not Know if It Was Worth It
+
+The crew costs money, and "it feels faster" is not an answer. A **Numbers** page now shows what each role and job cost, and how often it failed or asked.
+
+I can also have a finished job done again in two or more ways, for example by plain Claude and by the crew, with the job's own tests as the judge. I have only a handful of such runs so far, which is too few to say which one wins.
+
+### What Comes Next
+
+The next step is already working on my machine: **one goal, many tasks**. I say what I want to reach, an agent splits it into jobs, and I approve the plan once. The jobs then run in order, and another agent compares the result with what I asked for. In a small trial across two toy projects it took two clicks from me and cost $1.16. A real goal is the next test.
+
+Some things are still open:
+
+- The crew runs only on Claude Code. Other models are being looked at.
+- Keel's page works at a phone's width and there is a way to open it from one, but I have not yet used it on a real phone.
+- It still does not work with the laptop lid closed.
+- I am its only known user. Before I call it stable, a few other people need to set it up from the docs alone and tell me where they got stuck.
 
 ---
 
@@ -200,7 +263,7 @@ keel: workflow todo does not allow moving from in-progress to done
 
 Then run `keel agent-guide` to read exactly what an agent is shown about this workspace, and `keel doctor` to check the files.
 
-**What I ran and what I did not.** I ran the install from PyPI (version 0.1.0a4) and every command above on macOS. I have not run Keel on Windows, and the away-from-keyboard check for the Telegram bridge only works on macOS today; on other systems it treats you as always away.
+**What I ran and what I did not.** I ran the install from PyPI (version 0.1.0a4) and every command above on macOS. I ran a fresh install again with 0.1.0a11. I have not run Keel on Windows, and the away-from-keyboard check for the Telegram bridge only works on macOS today; on other systems it treats you as always away.
 
 **Where next.** Keel is alpha and its tool surface can still change, but its data format will not. The [code and guide are on GitHub](https://github.com/Eganathan/keel) (read the guide there for setup with Claude Code). The [Keel cheatsheet on QuickRef](https://qref.eknath.dev/tools/keel/) lists every command on one page, and the [Working with Keel skill](https://qref.eknath.dev/skills/working-with-keel/) walks an agent or a person through a day of work in it step by step. The earlier post, [The AI Command Center](/posts/software-development/ai-command-center-expriment/), explains the `.ops/` idea Keel grew from.
 
