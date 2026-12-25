@@ -1,6 +1,6 @@
 ---
 title: "Build Your Harness: The SDE Role After the Model"
-date: 2026-12-25T07:45:00+05:30
+date: 2026-12-25T07:00:00+05:30
 draft: false
 categories: ["software-development", "thoughts"]
 tags: ["agents", "software-factory", "harness", "solutionist"]
